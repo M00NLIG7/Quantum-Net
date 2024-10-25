@@ -35,7 +35,8 @@ RUN /bin/bash -c "source venv/bin/activate && python3 -m ensurepip --upgrade"
 RUN git clone --depth=1 https://github.com/open-quantum-safe/liboqs-python
 RUN /bin/bash -c "source venv/bin/activate && cd liboqs-python && pip install . && pip install pycryptodome"
 
-COPY server.py /home/oqs/
-COPY client.py /home/oqs/
+COPY --chown=oqs:oqs server.py /home/oqs/
+COPY --chown=oqs:oqs client.py /home/oqs/
+# COPY --chown=oqs:oqs results.txt /home/oqs/
 
 CMD ["/bin/bash"]

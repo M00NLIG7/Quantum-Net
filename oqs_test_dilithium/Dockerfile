@@ -39,9 +39,9 @@ RUN /bin/bash -c "source venv/bin/activate && cd liboqs-python && pip install . 
 # COPY standard_client.py /home/oqs/
 
 # COPY new_test.py /home/oqs/
-COPY send.py /home/oqs/
-COPY receive.py /home/oqs/
-COPY results.txt /home/oqs
+COPY --chown=oqs:oqs send.py /home/oqs/
+COPY --chown=oqs:oqs receive.py /home/oqs/
+# COPY --chown=oqs:oqs results.txt /home/oqs/
 
 # USER root
 # RUN chmod +x /home/oqs/apply_network_constraints.sh
