@@ -1,0 +1,43 @@
+name: Verify research examples
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build pinned implementations and run native checks
+        run: docker compose build
+      - name: Run the five-minute deterministic gate
+        run: >-
+          docker run --rm --network none --cap-drop ALL --read-only
+          --tmpfs /tmp:rw,nosuid,nodev quantum-net:local
+          python tools/gate.py
+      - name: Check all language directions and cryptographic rejection
+        run: >-
+          docker run --rm --network none --cap-drop ALL --read-only
+          --tmpfs /tmp:rw,nosuid,nodev quantum-net:local
+          python tests/journeys/test_interop.py -v
+      - name: Check isolated runner lifecycles and matched workloads
+        env:
+          QNET_RUNNER_OUTPUT: results
+        run: python3 tests/journeys/test_runner.py -v
+      - name: Preserve raw experiment results and cleanup records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: linux-experiment-results
+          path: results/
+          if-no-files-found: ignore
+          retention-days: 14

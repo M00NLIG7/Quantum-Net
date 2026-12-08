@@ -1,0 +1,12 @@
+services:
+  examples:
+    image: quantum-net:local
+    build:
+      context: .
+    network_mode: none
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

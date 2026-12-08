@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "baseline": {"loss_percent": 0, "delay_ms": 0},
+    "loss-5-delay-20": {"loss_percent": 5, "delay_ms": 20},
+    "loss-100": {"loss_percent": 100, "delay_ms": 0}
+  },
+  "boundary": "Profiles apply only to loopback inside a disposable run-owned Linux container. Never apply to host interfaces. A finite whole-exchange deadline bounds 100% loss."
+}
