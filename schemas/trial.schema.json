@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Quantum-Net terminal trial record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "trial_id", "language", "versions", "algorithm", "operation", "role", "payload_bytes", "wire_bytes", "timings_ns", "elapsed_ns", "outcome", "reason"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "trial_id": {"type": "integer", "minimum": 1},
+    "language": {"enum": ["python", "rust", "go"]},
+    "versions": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "minLength": 1}},
+    "algorithm": {"enum": ["ML-KEM-768", "ML-DSA-65", "X25519"]},
+    "operation": {"enum": ["kem", "exchange", "sign", "verify"]},
+    "role": {"enum": ["client", "server", "local"]},
+    "payload_bytes": {"type": "integer", "minimum": 0, "maximum": 1048576},
+    "wire_bytes": {"type": "integer", "minimum": 0},
+    "elapsed_ns": {"type": "integer", "minimum": 0},
+    "timings_ns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keygen", "encapsulation", "decapsulation", "sign", "verify", "transport"],
+      "properties": {
+        "keygen": {"type": "integer", "minimum": 0},
+        "encapsulation": {"type": "integer", "minimum": 0},
+        "decapsulation": {"type": "integer", "minimum": 0},
+        "sign": {"type": "integer", "minimum": 0},
+        "verify": {"type": "integer", "minimum": 0},
+        "transport": {"type": "integer", "minimum": 0}
+      }
+    },
+    "outcome": {"enum": ["success", "failure", "timeout", "cancelled"]},
+    "reason": {"type": "string"}
+  },
+  "if": {"properties": {"outcome": {"const": "success"}}},
+  "then": {"properties": {"reason": {"const": ""}}},
+  "else": {"properties": {"reason": {"minLength": 1}}}
+}

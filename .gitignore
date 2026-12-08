@@ -1,1 +1,5 @@
-oqs_test/oqs_test_dilithium/venv
+results/
+**/__pycache__/
+**/.venv/
+**/target/
+legacy/**/venv/
