@@ -451,6 +451,7 @@ dependencies = [
  "ctrlc",
  "getrandom",
  "hkdf",
+ "libc",
  "ml-dsa",
  "ml-kem",
  "serde",

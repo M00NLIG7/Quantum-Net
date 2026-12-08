@@ -175,6 +175,21 @@ class TransportTests(unittest.TestCase):
                 channel.send(t.HELLO, bytes.fromhex(FIXTURE["kem_public_hex"]))
 
     def test_all_state_action_pairs(self):
+        # docs/protocol.md's six ordered messages, with each endpoint's permitted action.
+        permitted = {
+            ("client", 1, 1, True),
+            ("client", 2, 2, False),
+            ("client", 3, 3, False),
+            ("client", 4, 4, True),
+            ("client", 5, 5, True),
+            ("client", 6, 6, False),
+            ("server", 1, 1, False),
+            ("server", 2, 2, True),
+            ("server", 3, 3, True),
+            ("server", 4, 4, False),
+            ("server", 5, 5, False),
+            ("server", 6, 6, True),
+        }
         for role in ("client", "server"):
             for state in range(1, 8):
                 for kind in range(256):
@@ -183,13 +198,7 @@ class TransportTests(unittest.TestCase):
                             channel = t.Channel(None, 1, role, t.Deadline.after(1))
                             channel.step, channel.failed = state, failed
                             allowed = (
-                                not failed
-                                and state == kind
-                                and kind <= 6
-                                and (
-                                    sending
-                                    == ((kind in (1, 4, 5)) == (role == "client"))
-                                )
+                                not failed and (role, state, kind, sending) in permitted
                             )
                             if allowed:
                                 channel._check(kind, sending)

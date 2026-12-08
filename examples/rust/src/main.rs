@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -165,6 +166,52 @@ fn write_new(path: &str, body: &[u8]) -> Result<()> {
     Ok(())
 }
 
+fn connect(address: SocketAddr, deadline: Instant) -> Result<TcpStream> {
+    let socket = socket2::Socket::new(
+        socket2::Domain::IPV4,
+        socket2::Type::STREAM,
+        Some(socket2::Protocol::TCP),
+    )?;
+    socket.set_nonblocking(true)?;
+    match socket.connect(&address.into()) {
+        Ok(()) => {}
+        Err(e)
+            if e.raw_os_error() == Some(libc::EINPROGRESS)
+                || e.kind() == std::io::ErrorKind::Interrupted =>
+        {
+            loop {
+                let wait = remaining(deadline)?;
+                let mut descriptor = libc::pollfd {
+                    fd: socket.as_raw_fd(),
+                    events: libc::POLLOUT,
+                    revents: 0,
+                };
+                // The owned socket and one stack descriptor stay alive throughout this bounded wait.
+                let result =
+                    unsafe { libc::poll(&mut descriptor, 1, (wait.as_millis() + 1) as i32) };
+                if result < 0 {
+                    let error = std::io::Error::last_os_error();
+                    if error.kind() == std::io::ErrorKind::Interrupted {
+                        continue;
+                    }
+                    return Err(error.into());
+                }
+                if result > 0 {
+                    if let Some(error) = socket.take_error()? {
+                        return Err(error.into());
+                    }
+                    socket.peer_addr()?;
+                    break;
+                }
+            }
+        }
+        Err(e) => return Err(e.into()),
+    }
+    remaining(deadline)?;
+    socket.set_nonblocking(false)?;
+    Ok(socket.into())
+}
+
 fn attempt(
     o: &Options,
     listener: Option<&TcpListener>,
@@ -191,6 +238,13 @@ fn attempt(
         let trusted = read_file(o.key.as_deref(), 1952)?;
         return crypto::verify(&message, &signature, &trusted, record);
     }
+    let payload = if listener.is_none() {
+        let payload = read_file(o.payload.as_deref(), MAX_PAYLOAD)?;
+        record.payload_bytes = payload.len();
+        payload
+    } else {
+        Vec::new()
+    };
     let start = Instant::now();
     let stream_result: Result<TcpStream> = (|| {
         if let Some(listener) = listener {
@@ -215,8 +269,7 @@ fn attempt(
             let mut result = Err(error("connection attempts exhausted"));
             for _ in 0..o.attempts {
                 remaining(deadline)?;
-                let timeout = deadline.saturating_duration_since(Instant::now());
-                result = TcpStream::connect_timeout(&o.address, timeout).map_err(Into::into);
+                result = connect(o.address, deadline);
                 if result.is_ok() {
                     break;
                 }
@@ -238,8 +291,6 @@ fn attempt(
     if listener.is_some() {
         return crypto::server(&mut wire);
     }
-    let payload = read_file(o.payload.as_deref(), MAX_PAYLOAD)?;
-    wire.record.payload_bytes = payload.len();
     crypto::client(&mut wire, &payload)
 }
 

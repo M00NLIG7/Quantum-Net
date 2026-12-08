@@ -54,6 +54,9 @@ QNET_RUNNER_OUTPUT=results python3 tests/journeys/test_runner.py -v
 
 It checks matched PQ/classical workloads, total loss, capture, simultaneous runs,
 ready-server cancellation, private output directories and host-interface refusal.
+Its disposable-container connection checks retain nonempty workload sizes through
+refusal, timeout and cancellation, and interrupt clients after kernel SYN_SENT
+readiness. Polling a pending connection must not consume extra connection attempts.
 It also verifies owned-container removal and unchanged host qdiscs after netem.
 The output variable retains raw records for inspection; without it, the journey
 uses a temporary directory and removes its outputs after the checks.

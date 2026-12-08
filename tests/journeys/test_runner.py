@@ -257,6 +257,35 @@ class RunnerJourneys(unittest.TestCase):
         self.assertTrue(metadata["cleanup"]["qdisc_removed"])
         self.assertEqual(self.records(data, "server")[0]["outcome"], "cancelled")
 
+    def test_connecting_client_failure_accounting(self):
+        result = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--cap-drop",
+                "ALL",
+                "--cap-add",
+                "NET_ADMIN",
+                "--read-only",
+                "--tmpfs",
+                "/tmp",
+                IMAGE,
+                "python",
+                "tests/journeys/test_connect.py",
+                "-v",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        (self.output / "connecting-clients.log").write_text(
+            result.stdout + result.stderr
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_host_interface_argument_is_refused(self):
         result = subprocess.run(
             self.command("--interface", "lo"), capture_output=True, text=True, timeout=5

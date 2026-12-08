@@ -166,9 +166,9 @@ def connect(host: str, port: int, attempts: int, deadline: Deadline) -> socket.s
             sock.connect(address)
             deadline.remaining()
             return sock
-        except ExchangeTimeout:
+        except TimeoutError as exc:
             sock.close()
-            raise
+            raise ExchangeTimeout("whole-exchange deadline exceeded") from exc
         except OSError as exc:
             sock.close()
             last_error = exc

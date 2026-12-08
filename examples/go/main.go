@@ -151,6 +151,14 @@ func attempt(ctx context.Context, o options, listener *net.TCPListener, r *recor
 	}
 	var conn net.Conn
 	var err error
+	var payload []byte
+	if listener == nil {
+		payload, err = readFile(o.payload, maxPayload)
+		if err != nil {
+			return err
+		}
+		r.PayloadBytes = len(payload)
+	}
 	deadline, _ := ctx.Deadline()
 	started := time.Now()
 	if listener != nil {
@@ -187,11 +195,6 @@ func attempt(ctx context.Context, o options, listener *net.TCPListener, r *recor
 	if listener != nil {
 		return exchangeServer(w)
 	}
-	payload, err := readFile(o.payload, maxPayload)
-	if err != nil {
-		return err
-	}
-	r.PayloadBytes = len(payload)
 	return exchangeClient(w, payload)
 }
 
