@@ -77,6 +77,6 @@ Old logs are **unverified history**, not evidence that keys matched or payloads
 were authenticated. Follow the [migration table](docs/migration.md); standardized
 ML-KEM/ML-DSA are not wire-compatible renamings of Kyber512/Dilithium5.
 
-The repository still has no declared project license. Dependency and fixture
-licenses are documented separately; this overhaul does not choose a license
-for the project.
+Original project code and documentation are licensed under [Apache-2.0](LICENSE).
+Third-party dependencies and fixtures retain their own terms and provenance;
+see [licensing and attribution scope](docs/licensing.md).

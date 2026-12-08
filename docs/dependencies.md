@@ -52,8 +52,9 @@ those under `/usr/share/doc` in the Linux image.
 The independently sourced fixtures identify their upstream revision in
 `fixtures/independent.json`; `fixtures/WYCHEPROOF-LICENSE` preserves the source
 notice. Public deterministic fixture keys are not ordinary application keys.
-The repository itself has no declared project license; no dependency license is
-being selected on its behalf.
+Original project code and documentation use [Apache-2.0](../LICENSE).
+The [licensing scope](licensing.md) preserves third-party terms and fixture
+provenance; the project license does not relicense these dependencies.
 
 ## Optional build-time CA bundle
 
