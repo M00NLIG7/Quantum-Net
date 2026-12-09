@@ -39,7 +39,7 @@ def inspect(image, run_id, docker_host, *, cleanup=None):
     ):
         raise ContractError("source_tree_not_clean")
     prefix = ["docker", "--host", docker_host]
-    template = '[{{json .Id}},{{json .Architecture}},{{json .Os}},{{json (index .Config.Labels "quantum-net.tls.source")}},{{json (index .Config.Labels "quantum-net.tls.lock")}},{{json .Config.Volumes}}]'
+    template = '[{{json .Id}},{{json .Architecture}},{{json .Os}},{{json (index .Config.Labels "quantum-net.tls.source")}},{{json (index .Config.Labels "quantum-net.tls.lock")}},{{json (index .Config "Volumes")}}]'
     identity, architecture, system, label_source, label_lock, volumes = decode(
         invoke([*prefix, "image", "inspect", "--format", template, image])
     )

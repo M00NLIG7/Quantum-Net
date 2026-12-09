@@ -57,7 +57,13 @@ class Endpoints:
             )
         metadata = decode(
             self.call(
-                ["image", "inspect", "--format", "{{json .Config.Volumes}}", self.image]
+                [
+                    "image",
+                    "inspect",
+                    "--format",
+                    '{{json (index .Config "Volumes")}}',
+                    self.image,
+                ]
             )
         )
         if metadata:
