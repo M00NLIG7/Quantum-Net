@@ -10,8 +10,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tls.contracts import ContractError
-from tls.observations import public_trace
+from tls.contracts import ContractError, read_json
+from tls.observations import native_observation, public_trace
 
 
 def extensions(message):
@@ -35,9 +35,9 @@ def extensions(message):
     return length_position, values
 
 
-def replace_share(message, share):
+def replace_share(message, share, identity=51):
     length_position, values = extensions(message)
-    position, old = values[51]
+    position, old = values[identity]
     result = bytearray(
         message[: position + 2]
         + len(share).to_bytes(2, "big")
@@ -56,6 +56,78 @@ def replace_share(message, share):
     "requires real selected HRR observations",
 )
 class TLSHRREvidenceTests(unittest.TestCase):
+    @unittest.skipUnless(
+        os.environ.get("QNET_TLS_BUNDLE"), "requires a real native HRR bundle"
+    )
+    def test_native_hrr_binds_both_observers_to_the_declared_offer(self):
+        bundle = Path(os.environ["QNET_TLS_BUNDLE"])
+        manifest = read_json(bundle / "manifest.json")
+        case = next(
+            case
+            for case in manifest["cases"]
+            if case["id"] == "openssl-to-go-hybrid-hrr"
+        )
+        peers = {
+            role: [
+                json.loads(line)
+                for line in (bundle / f"cases/{case['id']}/1/{role}.jsonl")
+                .read_text()
+                .splitlines()
+            ]
+            for role in ("client", "server")
+        }
+        observation, _ = native_observation(
+            case, peers["client"], peers["server"], manifest["fixture"]["sha256"]
+        )
+        self.assertEqual(observation["trace_agreement"], "matched")
+        for role in peers:
+            for defect in ("empty_share", "unoffered_share", "extra_offer"):
+                with self.subTest(role=role, defect=defect):
+                    changed = copy.deepcopy(peers)
+                    hellos = [
+                        row
+                        for row in changed[role]
+                        if row["kind"] == "handshake_message"
+                        and row["content"]["type"] == 1
+                    ]
+                    first = bytes.fromhex(hellos[0]["content"]["hex"])
+                    if defect == "empty_share":
+                        hellos[0]["content"]["hex"] = replace_share(
+                            first, b"\x00\x00"
+                        ).hex()
+                    elif defect == "unoffered_share":
+                        _, values = extensions(first)
+                        share = bytearray(values[51][1])
+                        share[2:4] = (23).to_bytes(2, "big")
+                        hellos[0]["content"]["hex"] = replace_share(first, share).hex()
+                    else:
+                        for row in hellos:
+                            message = bytes.fromhex(row["content"]["hex"])
+                            _, values = extensions(message)
+                            groups = values[10][1][2:] + (23).to_bytes(2, "big")
+                            row["content"]["hex"] = replace_share(
+                                message, len(groups).to_bytes(2, "big") + groups, 10
+                            ).hex()
+                    with self.assertRaises(ContractError):
+                        native_observation(
+                            case,
+                            changed["client"],
+                            changed["server"],
+                            manifest["fixture"]["sha256"],
+                        )
+        changed = copy.deepcopy(peers)
+        for records in changed.values():
+            for row in records:
+                if row["kind"] == "handshake_message" and row["content"]["type"] == 1:
+                    message = bytes.fromhex(row["content"]["hex"])
+                    row["content"]["hex"] = replace_share(
+                        message, b"\x00\x04\x00\x1d\x11\xec", 10
+                    ).hex()
+        observation, _ = native_observation(
+            case, changed["client"], changed["server"], manifest["fixture"]["sha256"]
+        )
+        self.assertEqual(observation["trace_agreement"], "matched")
+
     def test_selected_hrr_requires_role_order_and_matching_shares(self):
         source = os.environ.get("QNET_TLS_HRR_EVENTS")
         path = (

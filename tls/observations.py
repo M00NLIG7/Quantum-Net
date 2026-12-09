@@ -172,7 +172,7 @@ def hello_sequence(messages):
     }
 
 
-def public_trace(records, connection=0):
+def hello_messages(records, connection=0):
     messages = []
     roles = set()
     for record in records:
@@ -193,9 +193,45 @@ def public_trace(records, connection=0):
         ):
             raise EvidenceError("hello_direction_or_type_conflict")
         messages.append(message)
-    if len(roles) != 1:
+    if len(roles) > 1:
         raise EvidenceError("mixed_hello_observers")
-    return hello_sequence(messages)
+    return messages
+
+
+def public_trace(records, connection=0):
+    return hello_sequence(hello_messages(records, connection))
+
+
+def native_hello_messages(case, records, required):
+    messages = hello_messages(records)
+    if not messages:
+        if required:
+            raise EvidenceError("missing_native_client_offer")
+        return messages
+    first = messages[0]
+    if (
+        first["type"] != 1
+        or set(first["groups"]) != set(case["client_groups"])
+        or len(first["groups"]) != len(case["client_groups"])
+    ):
+        raise EvidenceError("native_client_offer_mismatch")
+    if not set(first["shares"]).issubset(first["groups"]) or len(
+        first["shares"]
+    ) != len(set(first["shares"])):
+        raise EvidenceError("unoffered_or_duplicate_native_share")
+    if case["client_initial_share"] == "x25519_only" and first["shares"] != [29]:
+        raise EvidenceError("openssl_hrr_initial_share_mismatch")
+    if (
+        case["client"] == "go"
+        and case["expected"]["groups"] == [23]
+        and (
+            4588 not in first["shares"]
+            or 23 in first["shares"]
+            or 23 not in first["groups"]
+        )
+    ):
+        raise EvidenceError("go_hrr_initial_share_mismatch")
+    return messages
 
 
 def single(records, kind, connection=0):
@@ -249,6 +285,12 @@ def native_observation(case, client, server, fixture_sha256):
         )
         timing["application_ms"] = application["duration_ms"]
     peer = single(server, "handshake")
+    messages = [
+        native_hello_messages(
+            case, records, result["handshake"] in ("established", "rejected")
+        )
+        for records in (client, server)
+    ]
     if result["handshake"] == "established":
         if peer is None or peer["outcome"] != "established":
             result["peer_agreement"] = "conflict"
@@ -276,7 +318,7 @@ def native_observation(case, client, server, fixture_sha256):
             or peer_app["bytes_received"] != result["bytes_sent"]
         ):
             result["peer_agreement"] = "conflict"
-        traces = (public_trace(client), public_trace(server))
+        traces = [hello_sequence(records) for records in messages]
         result["trace_agreement"] = (
             "matched"
             if all(
@@ -287,14 +329,6 @@ def native_observation(case, client, server, fixture_sha256):
             )
             else "conflict"
         )
-        if case["client"] == "go" and case["expected"]["groups"] == [23]:
-            if any(
-                4588 not in trace["first_shares"]
-                or 23 in trace["first_shares"]
-                or 23 not in trace["first_groups"]
-                for trace in traces
-            ):
-                raise EvidenceError("go_hrr_initial_share_mismatch")
     if result["handshake"] == "timeout" and case["network"]["profile"] == "loss-100":
         if transport is None or not 1800 <= transport["duration_ms"] <= 2500:
             raise EvidenceError("transport_timeout_bound_mismatch")
