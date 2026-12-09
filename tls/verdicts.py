@@ -86,8 +86,53 @@ def judge(
             return "error", "probe_identity_mismatch"
         if report["total"] != 3 or report["sanity"] != 2:
             return "error", "probe_coverage_incomplete"
-        if report["passed"] != 3 or report["failed"] != 0:
-            return "fail", "upstream_probe_failed"
+    # Evidence completeness precedes product verdicts, including a known wrong
+    # group. A regression reason must not conceal an incomplete observation.
+    if not (probe and observed["handshake"] == "established"):
+        if observed["bytes_sent"] is None or observed["bytes_received"] is None:
+            return "error", "missing_application_evidence"
+        if (
+            observed["handshake"] != "established"
+            and observed["application"] == "unknown"
+        ):
+            return "error", "missing_application_evidence"
+    if observed["handshake"] == "established":
+        if (
+            observed["tls"] is None
+            or observed["resumed"] is None
+            or observed["group_id"] is None
+            or not observed["group_name"]
+            or observed["hrr"] is None
+            or not observed["cipher"]
+        ):
+            return "error", "missing_negotiation_evidence"
+        if observed["trace_agreement"] != "matched":
+            return "error", "missing_handshake_trace"
+        group = observed["group_id"]
+        if group not in GROUPS:
+            return "error", "unrecognized_group_identity"
+        if observed["group_name"] != GROUPS[group]:
+            return "error", "group_identity_conflict"
+        if not probe:
+            if observed["peer_agreement"] != "matched":
+                return "error", "missing_peer_agreement"
+            if (
+                observed["authentication"] != "classical-ecdsa-p256"
+                or observed["certificate_sha256"] is None
+            ):
+                return "error", "missing_authentication_evidence"
+            if observed["chain"] in ("unknown", "not_checked") or observed["name"] in (
+                "unknown",
+                "not_checked",
+            ):
+                return "error", "missing_identity_evidence"
+            if observed["application"] == "verified":
+                if observed["payload_sha256"] is None:
+                    return "error", "missing_application_evidence"
+                if observed["payload_sha256"] != fixture_sha256:
+                    return "error", "fixture_observation_conflict"
+    if probe and (report["passed"] != 3 or report["failed"] != 0):
+        return "fail", "upstream_probe_failed"
     if observed["handshake"] != expected["handshake"]:
         diagnostic = case["network"]["profile"] == "loss-1" and not case["required"]
         reason = observed["reason"]
@@ -95,7 +140,11 @@ def judge(
             return "fail", "diagnostic_" + reason
         return "fail", reason if reason != "ok" else "unexpected_handshake_outcome"
     if expected["handshake"] in ("rejected", "timeout"):
-        if observed["application"] != "not_sent" or observed["bytes_sent"] != 0:
+        if (
+            observed["application"] != "not_sent"
+            or observed["bytes_sent"] != 0
+            or observed["bytes_received"] != 0
+        ):
             return "fail", "application_delivered_before_rejection"
         if observed["reason"] != expected["reason"]:
             return "fail", "unexpected_rejection_reason"
@@ -108,20 +157,18 @@ def judge(
         return "pass", "expected_" + expected["handshake"]
     if observed["tls"] != "1.3" or observed["resumed"] is not False:
         return "fail", "full_tls13_required"
-    if (
-        observed["group_id"] is None
-        or not observed["group_name"]
-        or observed["hrr"] is None
-        or not observed["cipher"]
-    ):
-        return "error", "missing_negotiation_evidence"
-    if observed["trace_agreement"] != "matched":
-        return "error", "missing_handshake_trace"
-    if not probe and observed["peer_agreement"] != "matched":
-        return "error", "missing_peer_agreement"
+    if not probe:
+        if observed["chain"] != "verified" or observed["name"] != "verified":
+            return "fail", "identity_not_verified"
+        if observed["application"] != "verified":
+            if (
+                case["network"]["profile"] == "loss-1"
+                and not case["required"]
+                and observed["application_reason"] == "transport_timeout"
+            ):
+                return "fail", "diagnostic_application_timeout"
+            return "fail", "application_not_verified"
     group = observed["group_id"]
-    if group in GROUPS and observed["group_name"] != GROUPS[group]:
-        return "error", "group_identity_conflict"
     if policy == "hybrid_required" and group != 4588:
         return "fail", "required_hybrid_absent"
     if policy == "classical_allowed" and group not in (4588, 29):
@@ -134,29 +181,6 @@ def judge(
         return "fail", "unexpected_hrr"
     if probe:
         return "pass", "upstream_probe_passed"
-    if observed["chain"] != "verified" or observed["name"] != "verified":
-        return "fail", "identity_not_verified"
-    if (
-        observed["authentication"] != "classical-ecdsa-p256"
-        or observed["certificate_sha256"] is None
-    ):
-        return "error", "missing_authentication_evidence"
-    if observed["application"] != "verified":
-        if (
-            case["network"]["profile"] == "loss-1"
-            and not case["required"]
-            and observed["application_reason"] == "transport_timeout"
-        ):
-            return "fail", "diagnostic_application_timeout"
-        return "fail", "application_not_verified"
-    if (
-        observed["payload_sha256"] is None
-        or observed["bytes_sent"] is None
-        or observed["bytes_received"] is None
-    ):
-        return "error", "missing_application_evidence"
-    if observed["payload_sha256"] != fixture_sha256:
-        return "error", "fixture_observation_conflict"
     return "pass", "diagnostic_hrr" if policy is None else "policy_satisfied"
 
 

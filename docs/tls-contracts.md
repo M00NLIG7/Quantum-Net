@@ -5,7 +5,8 @@ independent of the existing QNET result and wire versions. They identify
 `quantum-net.tls-scenario/v1`, `quantum-net.tls-event/v1`,
 `quantum-net.tls-result/v1` and `quantum-net.tls-evidence/v1`.
 Unknown versions, unknown fields, duplicate JSON fields and non-finite numbers
-are rejected. Paths stay inside their bundle and cannot traverse symlinks.
+are rejected, including finite-looking exponent text that overflows a parsed float.
+Paths stay inside their bundle and cannot traverse symlinks.
 There is no scenario field for shell commands, arbitrary hosts or host interfaces.
 
 ## Scenario and policy semantics
@@ -33,8 +34,9 @@ Endpoint offers are separate from connection policies:
 
 Expected rejection and timeout controls use a null connection policy: passing
 such a control means the exact rejection occurred before application delivery,
-not that a hybrid-required connection passed. Their endpoint group configuration
-still identifies the hybrid or classical profile under test. The P-256 Go HRR
+not that a hybrid-required connection passed. Both sent and received application
+byte counts must explicitly be zero; an unknown count is incomplete evidence.
+Their endpoint group configuration still identifies the hybrid or classical profile under test. The P-256 Go HRR
 diagnostic and upstream conversations also have no native connection-policy
 pass. P-256 is restricted to that explicitly labeled diagnostic.
 
@@ -62,9 +64,10 @@ handshake and application timings remain separate from controller setup.
 
 Native observations record the actual TLS version, cipher, group identity, HRR,
 resumption status, classical authentication profile, certificate fingerprint and
-chain/name verdict. An absent required group is an evidence error; a known wrong
-group is a policy failure. Peer and independent cleartext-trace conflicts are
-errors, never inferred success. Application outcomes distinguish exact verified
+chain/name verdict. Missing applicable evidence and unrecognized group identities
+are errors before any policy comparison; a recognized wrong group is a policy
+failure only once the required evidence is complete. Peer and independent
+cleartext-trace conflicts are errors, never inferred success. Application outcomes distinguish exact verified
 data, mismatched data, no delivery and unknown evidence; application timeouts
 are not relabeled as content mismatches for diagnostic accounting.
 
@@ -121,6 +124,10 @@ including diagnostic failures and cancellations. Exit 0 means all mandatory
 coverage completed successfully; it is not a claim that every diagnostic
 connection succeeded. Successful and failed timings remain separate, and network
 profiles or different actual ciphers are not pooled into comparative claims.
+
+Subprocess execution requires Linux pidfd support. Exit observation does not reap
+the leader before cleanup: its reserved PID keeps the owned group identity stable
+while both termination signals are sent, including when the leader exits first.
 
 ## Evidence and trust boundary
 

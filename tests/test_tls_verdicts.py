@@ -127,6 +127,57 @@ class TLSVerdictTests(unittest.TestCase):
                     {key: restored[key] for key in settings},
                 )
 
+    def test_rejection_requires_known_zero_delivery_in_both_directions(self):
+        case = self.cases["openssl-to-openssl-hybrid-wrong-ca"]
+        value = self.observation()
+        value.update(
+            handshake="rejected",
+            reason="unknown_ca",
+            chain="rejected",
+            application="not_sent",
+            payload_sha256=None,
+            bytes_sent=0,
+            bytes_received=0,
+        )
+        self.assertEqual(
+            judge(case, value, self.fixture), ("pass", "expected_rejected")
+        )
+        for field in ("bytes_sent", "bytes_received"):
+            with self.subTest(field=field, value=1):
+                self.assertEqual(
+                    judge(case, {**value, field: 1}, self.fixture)[0], "fail"
+                )
+            with self.subTest(field=field, value=None):
+                self.assertEqual(
+                    judge(case, {**value, field: None}, self.fixture)[0], "error"
+                )
+
+    def test_missing_evidence_precedes_every_policy_mismatch(self):
+        for suffix, group, name in (
+            ("regression-after", 29, "X25519"),
+            ("allowed-fallback", 23, "P-256"),
+            ("classical", 4588, "X25519MLKEM768"),
+        ):
+            case = self.cases["openssl-to-openssl-" + suffix]
+            for field in (
+                "certificate_sha256",
+                "payload_sha256",
+                "bytes_sent",
+                "bytes_received",
+            ):
+                value = self.observation(group, name)
+                value[field] = None
+                with self.subTest(policy=case["policy"], field=field):
+                    self.assertEqual(judge(case, value, self.fixture)[0], "error")
+        self.assertEqual(
+            judge(
+                self.cases["openssl-to-openssl-hybrid"],
+                self.observation(65534, "unrecognized"),
+                self.fixture,
+            )[0],
+            "error",
+        )
+
     def test_missing_group_is_evidence_error_not_policy_failure(self):
         value = self.observation(None, None)
         self.assertEqual(

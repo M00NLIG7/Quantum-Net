@@ -3,8 +3,11 @@
 import itertools
 import os
 from pathlib import Path
+import select
 import shutil
 import signal
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -15,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TLSResourceTests(unittest.TestCase):
+    @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
     def test_real_subprocess_preserves_public_fixture_bytes(self):
         output, diagnosis, status = command(
             [shutil.which("cat"), str(ROOT / "fixtures/payload.txt")], timeout=2
@@ -23,6 +27,7 @@ class TLSResourceTests(unittest.TestCase):
         self.assertEqual(diagnosis, b"")
         self.assertEqual(status, 0)
 
+    @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
     def test_output_bound_stops_and_reaps_the_owned_child(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "payload.txt"
@@ -43,6 +48,7 @@ class TLSResourceTests(unittest.TestCase):
                     process.process.kill()
                     process.process.wait(timeout=1)
 
+    @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
     def test_blocked_real_reader_has_a_bounded_terminal_error(self):
         with tempfile.TemporaryDirectory() as directory:
             fifo = Path(directory) / "public-input"
@@ -67,6 +73,61 @@ class TLSResourceTests(unittest.TestCase):
                 if process.process.poll() is None:
                     process.process.kill()
                     process.process.wait(timeout=1)
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
+    def test_exited_leader_cannot_leave_a_stdout_holding_descendant(self):
+        self.check_descendant_cleanup("leader-exit")
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
+    def test_sigterm_leader_exit_does_not_spare_ignoring_descendants(self):
+        self.check_descendant_cleanup("ignore-term")
+
+    def check_descendant_cleanup(self, mode):
+        program = """import os, signal, sys
+child = os.fork()
+if child == 0:
+    if sys.argv[1] == 'ignore-term':
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    signal.alarm(4)
+    print(os.getpid(), flush=True)
+    signal.pause()
+    os._exit(0)
+if sys.argv[1] == 'leader-exit':
+    os._exit(0)
+os.waitpid(child, 0)
+"""
+        process = Process([sys.executable, "-c", program, mode], 1)
+        descendant = None
+        descriptor = None
+        try:
+            while b"\n" not in process.stdout:
+                process.pump()
+            descendant = int(process.stdout.splitlines()[0])
+            descriptor = os.pidfd_open(descendant)
+            with self.assertRaises(CommandError):
+                process.finish()
+            self.assertTrue(
+                select.select([descriptor], [], [], 0.2)[0],
+                "owned descendant survived group cleanup",
+            )
+        finally:
+            if descriptor is not None:
+                if not select.select([descriptor], [], [], 0)[0]:
+                    if os.getpgid(descendant) == process.process.pid:
+                        os.killpg(process.process.pid, signal.SIGKILL)
+                    select.select([descriptor], [], [], 1)
+                os.close(descriptor)
+                try:
+                    os.waitpid(descendant, os.WNOHANG)
+                except ChildProcessError:
+                    pass
+            if process.process.returncode is None:
+                try:
+                    process.process.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    process.process.kill()
+                    process.process.wait(timeout=1)
+            process.stop()
 
     def test_cleanup_authorization_across_144_identity_combinations(self):
         owners = ("1" * 32, "2" * 32)

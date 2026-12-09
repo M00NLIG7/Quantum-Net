@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 import os
 import re
+import select
 import selectors
 import signal
 import subprocess
@@ -26,6 +27,8 @@ class CommandError(RuntimeError):
 
 class Process:
     def __init__(self, arguments, timeout, *, data=None, limit=2 * 1024 * 1024):
+        if not hasattr(os, "pidfd_open"):
+            raise CommandError("linux_process_monitor_unavailable")
         if timeout <= 0:
             raise CommandError("command_budget_exhausted")
         if data is not None and len(data) > 4096:
@@ -48,7 +51,9 @@ class Process:
         self.limit = limit
         self.stdout = bytearray()
         self.stderr = bytearray()
+        self.pidfd = None
         try:
+            self.pidfd = os.pidfd_open(self.process.pid)
             self.selector.register(
                 self.process.stdout, selectors.EVENT_READ, self.stdout
             )
@@ -87,6 +92,11 @@ class Process:
             if len(self.stdout) + len(self.stderr) > self.limit:
                 raise self.failure("command_output_exceeds_bound")
 
+    def exited(self):
+        if self.closed:
+            return self.process.returncode is not None
+        return bool(select.select([self.pidfd], [], [], 0)[0])
+
     def finish(self, *, check=True):
         try:
             while self.selector.get_map():
@@ -94,7 +104,10 @@ class Process:
             left = self.work_deadline - time.monotonic()
             if left <= 0:
                 raise self.failure("command_timeout")
-            status = self.process.wait(timeout=left)
+            if not select.select([self.pidfd], [], [], left)[0]:
+                raise self.failure("command_timeout")
+            self.stop()
+            status = self.process.returncode
             if check and status:
                 raise self.failure("command_failed", status)
             return bytes(self.stdout), bytes(self.stderr), status
@@ -107,40 +120,46 @@ class Process:
         if self.closed:
             return
         until = min(self.deadline, time.monotonic() + 0.5)
+        previous_mask = signal.pthread_sigmask(
+            signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM}
+        )
         try:
-            if self.process.poll() is None:
+            # Do not reap the leader until both group signals are sent. Its
+            # reserved PID prevents signalling a recycled, unrelated group ID.
+            for signum in (signal.SIGTERM, signal.SIGKILL):
                 try:
-                    os.killpg(self.process.pid, signal.SIGTERM)
+                    os.killpg(self.process.pid, signum)
                 except ProcessLookupError:
                     pass
-                try:
-                    self.process.wait(
-                        timeout=max(0, min(0.1, until - time.monotonic()))
+                if signum == signal.SIGTERM and self.pidfd is not None:
+                    select.select(
+                        [self.pidfd], [], [], max(0, min(0.1, until - time.monotonic()))
                     )
-                except subprocess.TimeoutExpired:
-                    try:
-                        os.killpg(self.process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        self.process.wait(timeout=max(0.001, until - time.monotonic()))
-                    except subprocess.TimeoutExpired as error:
-                        raise CommandError("process_cleanup_timeout") from error
+            try:
+                self.process.wait(timeout=max(0.001, until - time.monotonic()))
+            except subprocess.TimeoutExpired as error:
+                raise CommandError("process_cleanup_timeout") from error
         finally:
-            for key in list(self.selector.get_map().values()):
-                self.selector.unregister(key.fileobj)
-                key.fileobj.close()
-            self.selector.close()
-            for stream in (self.process.stdout, self.process.stderr):
-                if stream is not None and not stream.closed:
-                    stream.close()
-            if self.process.stdin is not None:
-                try:
-                    self.process.stdin.close()
-                except BrokenPipeError:
-                    pass
-                self.process.stdin = None
-            self.closed = True
+            try:
+                for key in list(self.selector.get_map().values()):
+                    self.selector.unregister(key.fileobj)
+                    key.fileobj.close()
+                self.selector.close()
+                if self.pidfd is not None:
+                    os.close(self.pidfd)
+                    self.pidfd = None
+                for stream in (self.process.stdout, self.process.stderr):
+                    if stream is not None and not stream.closed:
+                        stream.close()
+                if self.process.stdin is not None:
+                    try:
+                        self.process.stdin.close()
+                    except BrokenPipeError:
+                        pass
+                    self.process.stdin = None
+            finally:
+                self.closed = True
+                signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
 
 
 def command(arguments, timeout=5, *, data=None, check=True, limit=2 * 1024 * 1024):

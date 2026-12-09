@@ -1,11 +1,11 @@
 """Fetch build inputs once; runtime commands never resolve dependencies."""
 
 import argparse
+from collections import deque
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
-import posixpath
 import re
 import shutil
 import tarfile
@@ -125,11 +125,58 @@ def safe_member(name):
     return path
 
 
+def resolved_link(path, links, expected_root):
+    pending = deque(path.parts)
+    resolved = []
+    followed = 0
+    while pending:
+        part = pending.popleft()
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if len(resolved) <= 1:
+                raise ValueError("source archive has unsafe link")
+            resolved.pop()
+            continue
+        resolved.append(part)
+        if resolved[0] != expected_root:
+            raise ValueError("source archive has unsafe link")
+        name = "/".join(resolved)
+        if name in links:
+            followed += 1
+            if followed > 40:
+                raise ValueError("source archive has cyclic or excessive links")
+            resolved.pop()
+            pending.extendleft(reversed(links[name].parts))
+    if not resolved or resolved[0] != expected_root:
+        raise ValueError("source archive has unsafe link")
+
+
+def archive_output(target, path):
+    if target.is_symlink():
+        raise ValueError("source destination is a symlink")
+    target.mkdir(parents=True, exist_ok=True)
+    current = target
+    for part in path.parts[:-1]:
+        current /= part
+        if current.is_symlink():
+            raise ValueError("source output has a symlink ancestor")
+        current.mkdir(exist_ok=True)
+    output = target.joinpath(*path.parts)
+    if output.is_symlink():
+        raise ValueError("source output is a symlink")
+    return output
+
+
 def extract_tar(source, destination, expected_root):
     target = Path(destination)
+    source_root = target / expected_root
+    if target.is_symlink() or source_root.exists() or source_root.is_symlink():
+        raise ValueError("each source requires a fresh extraction root")
     with tarfile.open(source) as archive:
         members = []
         names = set()
+        links = {}
         total = 0
         for member in archive:
             path = safe_member(member.name)
@@ -143,19 +190,25 @@ def extract_tar(source, destination, expected_root):
                 raise ValueError("source archive exceeds extraction limit")
             if member.issym():
                 link = PurePosixPath(member.linkname)
-                resolved = posixpath.normpath(str(path.parent / link))
-                if link.is_absolute() or not resolved.startswith(expected_root + "/"):
+                if link.is_absolute():
                     raise ValueError("source archive has unsafe link")
+                links[str(path)] = link
             elif not member.isfile() and not member.isdir():
                 raise ValueError("source archive has special file")
             members.append((member, path))
+        # Resolve the complete graph before writing: lexical normalization alone
+        # misses '..' components reached after expanding an earlier symlink.
+        for name, link in links.items():
+            resolved_link(PurePosixPath(name).parent / link, links, expected_root)
+        for _, path in members:
+            if any(str(parent) in links for parent in path.parents):
+                raise ValueError("source output has a symlink ancestor")
         # The pinned builder's Python lacks tarfile filters. Write ordinary files
         # before creating any links, and never restore archive owners or setuid bits.
         for member, path in members:
             if member.issym():
                 continue
-            output = target / str(path)
-            output.parent.mkdir(parents=True, exist_ok=True)
+            output = archive_output(target, path)
             if member.isdir():
                 output.mkdir(exist_ok=True)
             else:
@@ -167,8 +220,7 @@ def extract_tar(source, destination, expected_root):
                 output.chmod(0o755 if member.mode & 0o111 else 0o644)
         for member, path in members:
             if member.issym():
-                output = target / str(path)
-                output.parent.mkdir(parents=True, exist_ok=True)
+                output = archive_output(target, path)
                 output.symlink_to(member.linkname)
 
 

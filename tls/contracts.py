@@ -3,6 +3,7 @@
 from functools import lru_cache
 import hashlib
 import json
+import math
 from pathlib import Path, PurePosixPath
 
 import fastjsonschema
@@ -34,10 +35,20 @@ def unique_object(pairs):
 def decode(data):
     try:
         return json.loads(
-            data, object_pairs_hook=unique_object, parse_constant=bad_constant
+            data,
+            object_pairs_hook=unique_object,
+            parse_constant=bad_constant,
+            parse_float=finite_float,
         )
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ContractError("invalid JSON") from error
+
+
+def finite_float(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ContractError("non-finite JSON number")
+    return number
 
 
 def bad_constant(value):

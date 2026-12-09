@@ -83,6 +83,43 @@ class LockedInputTests(unittest.TestCase):
                 extract_tar(archive, root / "unpacked", "bundle")
             self.assertFalse((root / "unpacked").exists())
 
+    def test_chained_links_cannot_escape_or_create_links_outside_destination(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / "source.tar"
+            with tarfile.open(archive, "w") as output:
+                for name in ("bundle", "bundle/d", "bundle/d/e", "bundle/d/e/f"):
+                    member = tarfile.TarInfo(name)
+                    member.type = tarfile.DIRTYPE
+                    output.addfile(member)
+                for name, target in (
+                    ("bundle/d/e/f/up", "../.."),
+                    ("bundle/a", "d/e/f/up/../../.."),
+                    ("bundle/a/leak", "d"),
+                ):
+                    member = tarfile.TarInfo(name)
+                    member.type = tarfile.SYMTYPE
+                    member.linkname = target
+                    output.addfile(member)
+            with self.assertRaises(ValueError):
+                extract_tar(archive, root / "unpacked", "bundle")
+            self.assertFalse((root / "leak").is_symlink())
+
+    def test_existing_symlink_ancestor_is_not_an_extraction_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "unpacked"
+            destination.mkdir()
+            outside = root / "outside"
+            outside.mkdir()
+            (destination / "bundle").symlink_to(outside, target_is_directory=True)
+            archive = root / "source.tar"
+            with tarfile.open(archive, "w") as output:
+                output.add(ROOT / "fixtures/payload.txt", arcname="bundle/payload.txt")
+            with self.assertRaises(ValueError):
+                extract_tar(archive, destination, "bundle")
+            self.assertFalse((outside / "payload.txt").exists())
+
     def test_archive_paths_stay_inside_destination(self):
         self.assertEqual(
             str(safe_member("openssl-3.5.10/LICENSE.txt")), "openssl-3.5.10/LICENSE.txt"
