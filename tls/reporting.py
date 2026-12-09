@@ -23,6 +23,23 @@ def groups(values):
     )
 
 
+def setting(field, value):
+    if field.endswith("groups"):
+        return groups(value)
+    if value is None:
+        return {
+            "policy": "No native connection policy",
+            "network.mss": "default",
+        }.get(field, "not specified")
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, list):
+        return ", ".join(map(str, value)) or "none"
+    if isinstance(value, dict):
+        return json.dumps(value, sort_keys=True)
+    return str(value)
+
+
 def junit(result):
     counts = junit_counts(result["counts"])
     suite = ET.Element(
@@ -85,28 +102,41 @@ def human(result):
         if case["baseline"]:
             before = by_id[case["baseline"]]
             difference = []
-            for field in ("client_groups", "server_groups", "policy"):
-                if before[field] != case[field]:
-                    left = (
-                        groups(before[field])
-                        if field.endswith("groups")
-                        else before[field]
-                    )
-                    right = (
-                        groups(case[field]) if field.endswith("groups") else case[field]
-                    )
+            settings = [
+                (field, before[field], case[field])
+                for field in (
+                    "client",
+                    "server",
+                    "client_groups",
+                    "server_groups",
+                    "client_initial_share",
+                    "server_name",
+                    "trust",
+                    "policy",
+                    "required",
+                    "trials",
+                    "deadline_seconds",
+                    "upstream",
+                )
+            ]
+            settings.extend(
+                ("network." + field, before["network"][field], case["network"][field])
+                for field in before["network"]
+            )
+            for field, left, right in settings:
+                if left != right:
                     difference.append(
-                        text(field.replace("_", " "))
+                        text(field.replace(".", " ").replace("_", " "))
                         + ": "
-                        + text(left)
+                        + text(setting(field, left))
                         + " → "
-                        + text(right)
+                        + text(setting(field, right))
                     )
             changes.append(
                 "<tr><td>"
                 + text(case["id"])
                 + "</td><td>"
-                + "; ".join(difference)
+                + ("; ".join(difference) or "No endpoint or network setting changed")
                 + "</td></tr>"
             )
     count_cells = "".join(
@@ -157,6 +187,10 @@ def human(result):
             + text(row["policy"] or "No native connection policy")
             + "<br>"
             + text(groups(row["expected"]["groups"]))
+            + "<br>Trust: "
+            + text(row["expected"]["trust"])
+            + "<br>Data: "
+            + text(row["expected"]["application"])
             + "</td><td>"
             + text(observed["handshake"])
             + "<br>TLS "
@@ -202,13 +236,13 @@ body{font:14px/1.5 system-ui,sans-serif;max-width:1200px;margin:2rem auto;paddin
         + str(result["exit_code"])
         + "</p>"
         + setup
-        + "<p>Hybrid key exchange with classical server authentication. Not PQ authentication, an audit or FIPS module validation.</p><h2>Configuration changes and affected pairings</h2><table><thead><tr><th>Case</th><th>Change from its named baseline</th></tr></thead><tbody>"
-        + "".join(changes)
-        + "</tbody></table><h2>Expected and actual outcomes</h2><p>Deliberate regression failures remain failures. Diagnostic loss outcomes remain visible; only documented diagnostic reasons are nonblocking.</p><table><thead><tr><th>Case and pairing</th><th>Expected policy and group</th><th>Observed connection</th><th>Identity and application</th><th>Verdict and evidence</th></tr></thead><tbody>"
-        + "".join(trials)
-        + '</tbody></table><h2>Rerun the resolved configuration</h2><pre>python3 tls_pilot.py replay --bundle PATH_TO_THIS_BUNDLE --output results/tls</pre><p>Replay checks pins and creates fresh private keys. Fingerprints and timings will differ. Offline rendering performs no network operations.</p><h2>Accounting</h2><div class="counts">'
+        + '<p>Hybrid key exchange with classical server authentication. Not PQ authentication, an audit or FIPS module validation.</p><h2>Rerun the resolved configuration</h2><pre>python3 tls_pilot.py replay --bundle PATH_TO_THIS_BUNDLE --output results/tls</pre><p>Replay checks pins and creates fresh private keys. Fingerprints and timings will differ. Offline rendering performs no network operations.</p><h2>Accounting</h2><div class="counts">'
         + count_cells
-        + "</div><h2>Family coverage</h2><table><thead><tr><th>Family</th><th>Planned</th><th>Pass</th><th>Fail</th><th>Error</th><th>Unsupported</th><th>Cancelled</th></tr></thead><tbody>"
+        + "</div><h2>Configuration changes and affected pairings</h2><table><thead><tr><th>Case</th><th>Change from its named baseline</th></tr></thead><tbody>"
+        + "".join(changes)
+        + "</tbody></table><h2>Expected and actual outcomes</h2><p>Deliberate regression failures remain failures. Diagnostic loss outcomes remain visible; only documented diagnostic reasons are nonblocking.</p><table><thead><tr><th>Case and pairing</th><th>Expected policy, group and identity</th><th>Observed connection</th><th>Identity and application</th><th>Verdict and evidence</th></tr></thead><tbody>"
+        + "".join(trials)
+        + "</tbody></table><h2>Family coverage</h2><table><thead><tr><th>Family</th><th>Planned</th><th>Pass</th><th>Fail</th><th>Error</th><th>Unsupported</th><th>Cancelled</th></tr></thead><tbody>"
         + "".join(coverage)
         + "</tbody></table><details><summary>Provenance and interpretation</summary><p>Source: <code>"
         + text(result["source_commit"])
