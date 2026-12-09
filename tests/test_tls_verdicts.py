@@ -178,6 +178,99 @@ class TLSVerdictTests(unittest.TestCase):
             "error",
         )
 
+    def test_unknown_applicable_outcomes_are_evidence_errors(self):
+        for case in self.scenario["cases"]:
+            expected = case["expected"]
+            value = self.observation()
+            fields = {}
+            if expected["handshake"] == "established":
+                if case["client"] == "tlsfuzzer":
+                    continue
+                value.update(application="unknown", application_reason="unknown")
+                fields = {"application": ("unknown",)}
+            else:
+                value.update(
+                    handshake=expected["handshake"],
+                    reason=expected["reason"],
+                    application="not_sent",
+                    bytes_sent=0,
+                    bytes_received=0,
+                    chain="rejected",
+                    name="rejected",
+                    alert=expected["alert"],
+                )
+                if expected["trust"] == "unknown_ca":
+                    fields["chain"] = ("unknown", "not_checked")
+                if expected["trust"] == "hostname_mismatch":
+                    fields["name"] = ("unknown", "not_checked")
+                if expected["alert"] is not None:
+                    fields["alert"] = (None,)
+                if case["client"] == "tlsfuzzer":
+                    value["probe"] = {
+                        "selected": case["upstream"]["probe"],
+                        "script_version": 6,
+                        "total": 3,
+                        "sanity": 2,
+                        "passed": 3,
+                        "failed": 0,
+                    }
+            for field, unknowns in fields.items():
+                for unknown in unknowns:
+                    with self.subTest(case=case["id"], field=field, unknown=unknown):
+                        verdict, reason = judge(
+                            case, {**value, field: unknown}, self.fixture
+                        )
+                        self.assertEqual(verdict, "error")
+                        self.assertEqual(
+                            exit_code(
+                                [
+                                    {
+                                        "verdict": verdict,
+                                        "reason": reason,
+                                        "required": case["required"],
+                                        "family": case["family"],
+                                    }
+                                ]
+                            ),
+                            2,
+                        )
+
+    def test_loss_timeout_never_suppresses_known_negotiation_violations(self):
+        for case in self.scenario["cases"]:
+            if case["network"]["profile"] != "loss-1":
+                continue
+            for group, name, hrr, expected_exit in (
+                (4588, "X25519MLKEM768", False, 0),
+                (29, "X25519", False, 1),
+                (4588, "X25519MLKEM768", True, 1),
+            ):
+                value = self.observation(group, name)
+                value.update(
+                    hrr=hrr,
+                    application="not_sent",
+                    application_reason="transport_timeout",
+                    payload_sha256=None,
+                    bytes_sent=0,
+                    bytes_received=0,
+                )
+                with self.subTest(case=case["id"], group=group, hrr=hrr):
+                    verdict, reason = judge(case, value, self.fixture)
+                    self.assertEqual(verdict, "fail")
+                    self.assertNotEqual(reason, "required_hybrid_absent")
+                    self.assertEqual(
+                        exit_code(
+                            [
+                                {
+                                    "verdict": verdict,
+                                    "reason": reason,
+                                    "required": case["required"],
+                                    "family": case["family"],
+                                }
+                            ]
+                        ),
+                        expected_exit,
+                    )
+
     def test_missing_group_is_evidence_error_not_policy_failure(self):
         value = self.observation(None, None)
         self.assertEqual(

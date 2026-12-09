@@ -91,10 +91,7 @@ def judge(
     if not (probe and observed["handshake"] == "established"):
         if observed["bytes_sent"] is None or observed["bytes_received"] is None:
             return "error", "missing_application_evidence"
-        if (
-            observed["handshake"] != "established"
-            and observed["application"] == "unknown"
-        ):
+        if observed["application"] == "unknown":
             return "error", "missing_application_evidence"
     if observed["handshake"] == "established":
         if (
@@ -131,6 +128,22 @@ def judge(
                     return "error", "missing_application_evidence"
                 if observed["payload_sha256"] != fixture_sha256:
                     return "error", "fixture_observation_conflict"
+    if observed["handshake"] == expected["handshake"] and expected["handshake"] in (
+        "rejected",
+        "timeout",
+    ):
+        if expected["trust"] == "unknown_ca" and observed["chain"] in (
+            "unknown",
+            "not_checked",
+        ):
+            return "error", "missing_chain_rejection_evidence"
+        if expected["trust"] == "hostname_mismatch" and observed["name"] in (
+            "unknown",
+            "not_checked",
+        ):
+            return "error", "missing_name_rejection_evidence"
+        if expected["alert"] is not None and observed["alert"] is None:
+            return "error", "missing_alert_evidence"
     if probe and (report["passed"] != 3 or report["failed"] != 0):
         return "fail", "upstream_probe_failed"
     if observed["handshake"] != expected["handshake"]:
@@ -160,16 +173,10 @@ def judge(
     if not probe:
         if observed["chain"] != "verified" or observed["name"] != "verified":
             return "fail", "identity_not_verified"
-        if observed["application"] != "verified":
-            if (
-                case["network"]["profile"] == "loss-1"
-                and not case["required"]
-                and observed["application_reason"] == "transport_timeout"
-            ):
-                return "fail", "diagnostic_application_timeout"
-            return "fail", "application_not_verified"
     group = observed["group_id"]
     if policy == "hybrid_required" and group != 4588:
+        if observed["application"] != "verified":
+            return "fail", "hybrid_policy_mismatch_with_unverified_application"
         return "fail", "required_hybrid_absent"
     if policy == "classical_allowed" and group not in (4588, 29):
         return "fail", "group_outside_allowed_policy"
@@ -181,6 +188,15 @@ def judge(
         return "fail", "unexpected_hrr"
     if probe:
         return "pass", "upstream_probe_passed"
+    # Diagnostic transport loss cannot exempt a known negotiation violation.
+    if observed["application"] != "verified":
+        if (
+            case["network"]["profile"] == "loss-1"
+            and not case["required"]
+            and observed["application_reason"] == "transport_timeout"
+        ):
+            return "fail", "diagnostic_application_timeout"
+        return "fail", "application_not_verified"
     return "pass", "diagnostic_hrr" if policy is None else "policy_satisfied"
 
 
