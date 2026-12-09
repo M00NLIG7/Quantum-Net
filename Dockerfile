@@ -66,5 +66,8 @@ COPY fixtures /app/fixtures
 COPY scenarios /app/scenarios
 COPY tests /app/tests
 COPY schemas /app/schemas
+COPY tls /app/tls
+COPY LICENSE /app/LICENSE
+COPY docs/licensing.md docs/dependencies.md docs/security.md /app/docs/
 RUN python -c "from quantum_net.crypto import load_oqs; load_oqs()"
 CMD ["python", "-m", "quantum_net", "--help"]

@@ -1,0 +1,521 @@
+{
+  "schema": "quantum-net.tls-lock/v1",
+  "image": "golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f",
+  "platform_manifests": {
+    "amd64": "sha256:98a349c745bacbe5a9d82c4bdf1547eae9ce476a7e40a950b9b3fde86dc958f4",
+    "arm64": "sha256:577fa27958e99c751f628805f89d2b2082411d9a451ee3a4624dfa0972bcd1b8"
+  },
+  "snapshot": "20261201T000000Z",
+  "sources": [
+    {
+      "name": "openssl",
+      "version": "3.5.10",
+      "file": "openssl.tar.gz",
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+      "root": "openssl-3.5.10"
+    },
+    {
+      "name": "tlsfuzzer",
+      "file": "tlsfuzzer.tar.gz",
+      "root": "tlsfuzzer-51aad6e9ae42f5b045fa9b76129fe0746631784d",
+      "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+      "url": "https://codeload.github.com/tlsfuzzer/tlsfuzzer/tar.gz/51aad6e9ae42f5b045fa9b76129fe0746631784d",
+      "sha256": "cf932e032b0adc92c77e6b1725cb2e3f95c931e6749d06c557d6758662a951d5"
+    },
+    {
+      "name": "tlslite-ng",
+      "file": "tlslite-ng.tar.gz",
+      "root": "tlslite-ng-7e95ea1a86c0d42d8d931ff14134d31f01ce1d76",
+      "commit": "7e95ea1a86c0d42d8d931ff14134d31f01ce1d76",
+      "version": "0.9.0b2",
+      "url": "https://codeload.github.com/tlsfuzzer/tlslite-ng/tar.gz/7e95ea1a86c0d42d8d931ff14134d31f01ce1d76",
+      "sha256": "8afdc68f4ed0e200865aa57f058c11cc6c074da0c54abfa1a28ba1e4ebcf8d5c",
+      "support": "development snapshot; upstream security policy supports only stable 0.8.x; isolated negative-probe use only"
+    },
+    {
+      "name": "iproute2",
+      "version": "7.3.0",
+      "file": "iproute2.tar.xz",
+      "root": "iproute2-7.3.0",
+      "url": "https://www.kernel.org/pub/linux/utils/net/iproute2/iproute2-7.3.0.tar.xz",
+      "sha256": "5c1789d290bba048a6135ed1ab81b0402dd0fb528d1f1421765c42b1fc3d6289"
+    }
+  ],
+  "wheels": [
+    {
+      "name": "ecdsa",
+      "version": "0.19.2",
+      "file": "ecdsa-0.19.2-py2.py3-none-any.whl",
+      "sha256": "840f5dc5e375c68f36c1a7a5b9caad28f95daa65185c9253c0c08dd952bb7399",
+      "url": "https://files.pythonhosted.org/packages/51/79/119091c98e2bf49e24ed9f3ae69f816d715d2904aefa6a2baa039a2ba0b0/ecdsa-0.19.2-py2.py3-none-any.whl"
+    },
+    {
+      "name": "kyber-py",
+      "version": "1.2.0",
+      "file": "kyber_py-1.2.0-py3-none-any.whl",
+      "sha256": "517f4c8f5009f5b4dfb8f4bfd0f6d631bf56e0cad3f709282e6450e5d8eda6aa",
+      "url": "https://files.pythonhosted.org/packages/eb/50/0eda99082660ead34aebe2c212e40ff371ce7dd327d80c0980a7398f2d43/kyber_py-1.2.0-py3-none-any.whl"
+    },
+    {
+      "name": "six",
+      "version": "1.17.0",
+      "file": "six-1.17.0-py2.py3-none-any.whl",
+      "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+      "url": "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl"
+    },
+    {
+      "name": "fastjsonschema",
+      "version": "2.22.3",
+      "file": "fastjsonschema-2.22.3-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/d7/0d/6caab33488dc9d26440c24221fa610c7c8b83c30715ab45d31f0e004308e/fastjsonschema-2.22.3-py3-none-any.whl",
+      "sha256": "f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43"
+    }
+  ],
+  "packages": {
+    "arm64": [
+      {
+        "name": "bison",
+        "version": "2:3.8.2+dfsg-1+b1",
+        "architecture": "arm64",
+        "file": "bison_3.8.2+dfsg-1+b1_arm64.deb",
+        "sha256": "00301cacacd98f2bece7cfc1d2eaf133596bfba4c5fd89d6bf5f8c3d51d62755",
+        "bytes": 1152428,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/b/bison/bison_3.8.2+dfsg-1+b1_arm64.deb"
+      },
+      {
+        "name": "libdbus-1-3",
+        "version": "1.14.10-1~deb12u1",
+        "architecture": "arm64",
+        "file": "libdbus-1-3_1.14.10-1~deb12u1_arm64.deb",
+        "sha256": "2a423794f44ee756f70fda67c6e47b15afe3dd22cd69e51f5d14d2ec9538f806",
+        "bytes": 192624,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/d/dbus/libdbus-1-3_1.14.10-1~deb12u1_arm64.deb"
+      },
+      {
+        "name": "libelf1",
+        "version": "0.188-2.1",
+        "architecture": "arm64",
+        "file": "libelf1_0.188-2.1_arm64.deb",
+        "sha256": "32971952d8f5d563447bf275f24e26057500924da2d855c1edb53b0f0400bd11",
+        "bytes": 172708,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/e/elfutils/libelf1_0.188-2.1_arm64.deb"
+      },
+      {
+        "name": "ethtool",
+        "version": "1:6.1-1",
+        "architecture": "arm64",
+        "file": "ethtool_6.1-1_arm64.deb",
+        "sha256": "aecf7c793ef638d47203653d45491a316dfd854835f8959b02224759d13e1a1d",
+        "bytes": 183824,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/e/ethtool/ethtool_6.1-1_arm64.deb"
+      },
+      {
+        "name": "flex",
+        "version": "2.6.4-8.2",
+        "architecture": "arm64",
+        "file": "flex_2.6.4-8.2_arm64.deb",
+        "sha256": "e457c7052b77de6526b417387d676b63e1b51d4be36be255cf868b2a3c8f23ed",
+        "bytes": 411032,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/f/flex/flex_2.6.4-8.2_arm64.deb"
+      },
+      {
+        "name": "iproute2",
+        "version": "6.1.0-3",
+        "architecture": "arm64",
+        "file": "iproute2_6.1.0-3_arm64.deb",
+        "sha256": "58fad55c5a29be6c1e6301d0c572f2ac5e5962ff244e7da3784c1b29ffc6c6bf",
+        "bytes": 1008124,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/i/iproute2/iproute2_6.1.0-3_arm64.deb"
+      },
+      {
+        "name": "libxtables12",
+        "version": "1.8.9-2",
+        "architecture": "arm64",
+        "file": "libxtables12_1.8.9-2_arm64.deb",
+        "sha256": "8884a42f98b989e5ba2e91d931b5c6e9eb72568e5d3001d97d73d7913890a7b3",
+        "bytes": 29572,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/i/iptables/libxtables12_1.8.9-2_arm64.deb"
+      },
+      {
+        "name": "libjson-c-dev",
+        "version": "0.16-2",
+        "architecture": "arm64",
+        "file": "libjson-c-dev_0.16-2_arm64.deb",
+        "sha256": "63ec847c1c866ab05ade383b52e12814a06c5a950cda6d63a9036a72c720f033",
+        "bytes": 70900,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/j/json-c/libjson-c-dev_0.16-2_arm64.deb"
+      },
+      {
+        "name": "libjson-c5",
+        "version": "0.16-2",
+        "architecture": "arm64",
+        "file": "libjson-c5_0.16-2_arm64.deb",
+        "sha256": "5a35fd9ca1482bb39207aaf43730e12d63ba3311b5fb3d9832243e560ca67ab5",
+        "bytes": 42896,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/j/json-c/libjson-c5_0.16-2_arm64.deb"
+      },
+      {
+        "name": "libbpf1",
+        "version": "1:1.1.2-0+deb12u1",
+        "architecture": "arm64",
+        "file": "libbpf1_1.1.2-0+deb12u1_arm64.deb",
+        "sha256": "c9929839798e7d8e66b212f345ecf1653ba7f1a9e1b753d0eb67bd521b0b5511",
+        "bytes": 136376,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libb/libbpf/libbpf1_1.1.2-0+deb12u1_arm64.deb"
+      },
+      {
+        "name": "libcap2-bin",
+        "version": "1:2.66-4+deb12u3+b1",
+        "architecture": "arm64",
+        "file": "libcap2-bin_2.66-4+deb12u3+b1_arm64.deb",
+        "sha256": "139adf54b27522e838f3ce895c10d27a5fb406809b7b12d477dd5c13d2b2d286",
+        "bytes": 34452,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libc/libcap2/libcap2-bin_2.66-4+deb12u3+b1_arm64.deb"
+      },
+      {
+        "name": "libmnl-dev",
+        "version": "1.0.4-3",
+        "architecture": "arm64",
+        "file": "libmnl-dev_1.0.4-3_arm64.deb",
+        "sha256": "126614e720d9a11480f8c92ad5ea06c3413ca4b29199cd6aef642ba6defb71fb",
+        "bytes": 7744,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libm/libmnl/libmnl-dev_1.0.4-3_arm64.deb"
+      },
+      {
+        "name": "libmnl0",
+        "version": "1.0.4-3",
+        "architecture": "arm64",
+        "file": "libmnl0_1.0.4-3_arm64.deb",
+        "sha256": "d63aafb6f2c07db8fcb135b00ff915baf72ef8a3397e773c9c24d67950c6a46c",
+        "bytes": 12116,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libm/libmnl/libmnl0_1.0.4-3_arm64.deb"
+      },
+      {
+        "name": "libpcap0.8",
+        "version": "1.10.3-1",
+        "architecture": "arm64",
+        "file": "libpcap0.8_1.10.3-1_arm64.deb",
+        "sha256": "738d686ddacda65406972b5ca0569cc0b568fb1133c04c11523af08211bfadd2",
+        "bytes": 147640,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libp/libpcap/libpcap0.8_1.10.3-1_arm64.deb"
+      },
+      {
+        "name": "m4",
+        "version": "1.4.19-3",
+        "architecture": "arm64",
+        "file": "m4_1.4.19-3_arm64.deb",
+        "sha256": "54238d48d2b7b90c9146d156cfa0d80254c4892730c5b57fce8dee0747127228",
+        "bytes": 276280,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/m/m4/m4_1.4.19-3_arm64.deb"
+      },
+      {
+        "name": "python3-pip-whl",
+        "version": "23.0.1+dfsg-1",
+        "architecture": "all",
+        "file": "python3-pip-whl_23.0.1+dfsg-1_all.deb",
+        "sha256": "cc373690a1cb469fb301b9fe0125048e3102f2e365d1b2d27cab091ec89fccdc",
+        "bytes": 1717296,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python-pip/python3-pip-whl_23.0.1+dfsg-1_all.deb"
+      },
+      {
+        "name": "python3-venv",
+        "version": "3.11.2-1+b1",
+        "architecture": "arm64",
+        "file": "python3-venv_3.11.2-1+b1_arm64.deb",
+        "sha256": "9e56023bb7ea5f65b6c491cf6efeee17fc26d2bd25dae58a1845262e134d0010",
+        "bytes": 1200,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python3-defaults/python3-venv_3.11.2-1+b1_arm64.deb"
+      },
+      {
+        "name": "python3-distutils",
+        "version": "3.11.2-3",
+        "architecture": "all",
+        "file": "python3-distutils_3.11.2-3_all.deb",
+        "sha256": "a620b555f301860a08e30534c7e6f7d79818e5e1977bfec39a612e7003074318",
+        "bytes": 130936,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python3-stdlib-extensions/python3-distutils_3.11.2-3_all.deb"
+      },
+      {
+        "name": "python3-lib2to3",
+        "version": "3.11.2-3",
+        "architecture": "all",
+        "file": "python3-lib2to3_3.11.2-3_all.deb",
+        "sha256": "4e7f5e01e49a0622d10db3d0995666a6ead6a369cd127a996e9a4f9e91696a51",
+        "bytes": 76284,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python3-stdlib-extensions/python3-lib2to3_3.11.2-3_all.deb"
+      },
+      {
+        "name": "python3-setuptools-whl",
+        "version": "66.1.1-1+deb12u2",
+        "architecture": "all",
+        "file": "python3-setuptools-whl_66.1.1-1+deb12u2_all.deb",
+        "sha256": "0eb54da9f3d47e42a1be5dd8285def8bbc6e2556131b9c4ce3bd781dfc4b425a",
+        "bytes": 1112076,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/s/setuptools/python3-setuptools-whl_66.1.1-1+deb12u2_all.deb"
+      },
+      {
+        "name": "tcpdump",
+        "version": "4.99.3-1",
+        "architecture": "arm64",
+        "file": "tcpdump_4.99.3-1_arm64.deb",
+        "sha256": "a5d1953a3b31e9ab94a1dc19a566853aaae69c2ab5ccd78eb0c9cc333ea75817",
+        "bytes": 433940,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/t/tcpdump/tcpdump_4.99.3-1_arm64.deb"
+      },
+      {
+        "name": "python3.11-venv",
+        "version": "3.11.2-6+deb12u9",
+        "architecture": "arm64",
+        "file": "python3.11-venv_3.11.2-6+deb12u9_arm64.deb",
+        "sha256": "bc155b92437e80122ac68ccf37cca2ddab3462025e429109bffdf1cb4e8e93d4",
+        "bytes": 5896,
+        "url": "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/p/python3.11/python3.11-venv_3.11.2-6+deb12u9_arm64.deb"
+      }
+    ],
+    "amd64": [
+      {
+        "name": "bison",
+        "version": "2:3.8.2+dfsg-1+b1",
+        "architecture": "amd64",
+        "file": "bison_3.8.2+dfsg-1+b1_amd64.deb",
+        "sha256": "a414afd7519c53bfa33415ba5b951bc8b4906877004c49723ffda50a6033c3e8",
+        "bytes": 1174528,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/b/bison/bison_3.8.2+dfsg-1+b1_amd64.deb"
+      },
+      {
+        "name": "libdbus-1-3",
+        "version": "1.14.10-1~deb12u1",
+        "architecture": "amd64",
+        "file": "libdbus-1-3_1.14.10-1~deb12u1_amd64.deb",
+        "sha256": "18ee0ce5fab9f7b671e87da1e9fa18660e36e04a3402f24bdb8635e0ba1d35f6",
+        "bytes": 201240,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/d/dbus/libdbus-1-3_1.14.10-1~deb12u1_amd64.deb"
+      },
+      {
+        "name": "libelf1",
+        "version": "0.188-2.1",
+        "architecture": "amd64",
+        "file": "libelf1_0.188-2.1_amd64.deb",
+        "sha256": "619add379c606b3ac6c1a175853b918e6939598a83d8ebadf3bdfd50d10b3c8c",
+        "bytes": 173796,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/e/elfutils/libelf1_0.188-2.1_amd64.deb"
+      },
+      {
+        "name": "ethtool",
+        "version": "1:6.1-1",
+        "architecture": "amd64",
+        "file": "ethtool_6.1-1_amd64.deb",
+        "sha256": "97f0047507194da0fe2519f2f607b606f8796f2ef53a810da39825b542008f47",
+        "bytes": 196612,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/e/ethtool/ethtool_6.1-1_amd64.deb"
+      },
+      {
+        "name": "flex",
+        "version": "2.6.4-8.2",
+        "architecture": "amd64",
+        "file": "flex_2.6.4-8.2_amd64.deb",
+        "sha256": "da3fd55dbb6aff4f7b3187580813e0ef707d0c596402e37c8fd144df60003636",
+        "bytes": 421580,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/f/flex/flex_2.6.4-8.2_amd64.deb"
+      },
+      {
+        "name": "iproute2",
+        "version": "6.1.0-3",
+        "architecture": "amd64",
+        "file": "iproute2_6.1.0-3_amd64.deb",
+        "sha256": "1204b29e916e836267096d0b9d778106752f821ebde0d281539008b4386d9070",
+        "bytes": 1045828,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/i/iproute2/iproute2_6.1.0-3_amd64.deb"
+      },
+      {
+        "name": "libxtables12",
+        "version": "1.8.9-2",
+        "architecture": "amd64",
+        "file": "libxtables12_1.8.9-2_amd64.deb",
+        "sha256": "cb841d66950a43af4a398625313d2f3da9065299c9738538de6c2c3495857040",
+        "bytes": 30752,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/i/iptables/libxtables12_1.8.9-2_amd64.deb"
+      },
+      {
+        "name": "libjson-c-dev",
+        "version": "0.16-2",
+        "architecture": "amd64",
+        "file": "libjson-c-dev_0.16-2_amd64.deb",
+        "sha256": "b91a921675bde7c777930f9f77e49010a754d787219104464ea0fce04a887337",
+        "bytes": 71324,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/j/json-c/libjson-c-dev_0.16-2_amd64.deb"
+      },
+      {
+        "name": "libjson-c5",
+        "version": "0.16-2",
+        "architecture": "amd64",
+        "file": "libjson-c5_0.16-2_amd64.deb",
+        "sha256": "d0e1ed8637d1c26b9720f6057d6355f18378bba5cc2553e459d1632783c00d70",
+        "bytes": 44120,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/j/json-c/libjson-c5_0.16-2_amd64.deb"
+      },
+      {
+        "name": "libbpf1",
+        "version": "1:1.1.2-0+deb12u1",
+        "architecture": "amd64",
+        "file": "libbpf1_1.1.2-0+deb12u1_amd64.deb",
+        "sha256": "5e7505ef77ebc84ad0203411e4afdeb8a98f40fb7f78f013aa4dd8710e49f8ed",
+        "bytes": 145032,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libb/libbpf/libbpf1_1.1.2-0+deb12u1_amd64.deb"
+      },
+      {
+        "name": "libcap2-bin",
+        "version": "1:2.66-4+deb12u3+b1",
+        "architecture": "amd64",
+        "file": "libcap2-bin_2.66-4+deb12u3+b1_amd64.deb",
+        "sha256": "e7e14ebae53ef34c881a557e0a6d125b5e6721b692999045cf6af962daebe8d6",
+        "bytes": 35220,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libc/libcap2/libcap2-bin_2.66-4+deb12u3+b1_amd64.deb"
+      },
+      {
+        "name": "libmnl-dev",
+        "version": "1.0.4-3",
+        "architecture": "amd64",
+        "file": "libmnl-dev_1.0.4-3_amd64.deb",
+        "sha256": "20c6c2164ba23f05d3bf1aabb86a43b07043e76f74a15433af62121bbf4379eb",
+        "bytes": 7752,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libm/libmnl/libmnl-dev_1.0.4-3_amd64.deb"
+      },
+      {
+        "name": "libmnl0",
+        "version": "1.0.4-3",
+        "architecture": "amd64",
+        "file": "libmnl0_1.0.4-3_amd64.deb",
+        "sha256": "4581f42e3373cb72f9ea4e88163b17873afca614a6c6f54637e95aa75983ea7c",
+        "bytes": 12476,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libm/libmnl/libmnl0_1.0.4-3_amd64.deb"
+      },
+      {
+        "name": "libpcap0.8",
+        "version": "1.10.3-1",
+        "architecture": "amd64",
+        "file": "libpcap0.8_1.10.3-1_amd64.deb",
+        "sha256": "856014904c4d7ec9a9ba864c546d91c059b9bf00c7c89eda6fd0a16045f8faac",
+        "bytes": 156700,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libp/libpcap/libpcap0.8_1.10.3-1_amd64.deb"
+      },
+      {
+        "name": "m4",
+        "version": "1.4.19-3",
+        "architecture": "amd64",
+        "file": "m4_1.4.19-3_amd64.deb",
+        "sha256": "b2dd7bfca426712416e651bb5ff6dabe7d05e4caebbac61d714dbe261b31e4c3",
+        "bytes": 286836,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/m/m4/m4_1.4.19-3_amd64.deb"
+      },
+      {
+        "name": "python3-pip-whl",
+        "version": "23.0.1+dfsg-1",
+        "architecture": "all",
+        "file": "python3-pip-whl_23.0.1+dfsg-1_all.deb",
+        "sha256": "cc373690a1cb469fb301b9fe0125048e3102f2e365d1b2d27cab091ec89fccdc",
+        "bytes": 1717296,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python-pip/python3-pip-whl_23.0.1+dfsg-1_all.deb"
+      },
+      {
+        "name": "python3-venv",
+        "version": "3.11.2-1+b1",
+        "architecture": "amd64",
+        "file": "python3-venv_3.11.2-1+b1_amd64.deb",
+        "sha256": "bc6c8b8c15ae53abfac54877fd2c830336112568f40ee57c75d5c78ebcf7f44a",
+        "bytes": 1200,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python3-defaults/python3-venv_3.11.2-1+b1_amd64.deb"
+      },
+      {
+        "name": "python3-distutils",
+        "version": "3.11.2-3",
+        "architecture": "all",
+        "file": "python3-distutils_3.11.2-3_all.deb",
+        "sha256": "a620b555f301860a08e30534c7e6f7d79818e5e1977bfec39a612e7003074318",
+        "bytes": 130936,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python3-stdlib-extensions/python3-distutils_3.11.2-3_all.deb"
+      },
+      {
+        "name": "python3-lib2to3",
+        "version": "3.11.2-3",
+        "architecture": "all",
+        "file": "python3-lib2to3_3.11.2-3_all.deb",
+        "sha256": "4e7f5e01e49a0622d10db3d0995666a6ead6a369cd127a996e9a4f9e91696a51",
+        "bytes": 76284,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/p/python3-stdlib-extensions/python3-lib2to3_3.11.2-3_all.deb"
+      },
+      {
+        "name": "python3-setuptools-whl",
+        "version": "66.1.1-1+deb12u2",
+        "architecture": "all",
+        "file": "python3-setuptools-whl_66.1.1-1+deb12u2_all.deb",
+        "sha256": "0eb54da9f3d47e42a1be5dd8285def8bbc6e2556131b9c4ce3bd781dfc4b425a",
+        "bytes": 1112076,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/s/setuptools/python3-setuptools-whl_66.1.1-1+deb12u2_all.deb"
+      },
+      {
+        "name": "tcpdump",
+        "version": "4.99.3-1",
+        "architecture": "amd64",
+        "file": "tcpdump_4.99.3-1_amd64.deb",
+        "sha256": "43cedfb738376d263f3f9a29b7d9b2d70c1c12e14e76a20ce7aa0a867b39dfa8",
+        "bytes": 466880,
+        "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/t/tcpdump/tcpdump_4.99.3-1_amd64.deb"
+      },
+      {
+        "name": "python3.11-venv",
+        "version": "3.11.2-6+deb12u9",
+        "architecture": "amd64",
+        "file": "python3.11-venv_3.11.2-6+deb12u9_amd64.deb",
+        "sha256": "b4d34b92e980d27480f05d91d9571f5d4bd920baeb22d2e64630fe99156b2b68",
+        "bytes": 5896,
+        "url": "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/p/python3.11/python3.11-venv_3.11.2-6+deb12u9_amd64.deb"
+      }
+    ]
+  },
+  "build": {
+    "openssl_configure": [
+      "--prefix=/opt/pilot/openssl",
+      "--openssldir=/opt/pilot/openssl/ssl",
+      "no-shared",
+      "no-tests"
+    ],
+    "c_flags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-D_POSIX_C_SOURCE=200809L"
+    ],
+    "go_version": "go1.27.5",
+    "go_directive": "1.27.5",
+    "go_environment": {
+      "GOTOOLCHAIN": "local",
+      "CGO_ENABLED": "0",
+      "GOMAXPROCS": "2",
+      "GODEBUG": ""
+    },
+    "compiler_packages": {
+      "gcc": "4:12.2.0-3",
+      "gcc-12": "12.2.0-14+deb12u1",
+      "make": "4.3-4.1",
+      "perl": "5.36.0-7+deb12u4"
+    },
+    "tc_make_arguments": [
+      "-j2",
+      "SUBDIRS=lib tc",
+      "TC_CONFIG_NO_XT=y"
+    ]
+  },
+  "notices": {
+    "original": "Apache-2.0; docs/licensing.md",
+    "openssl": "Preserve LICENSE.txt and applicable upstream attribution",
+    "tlsfuzzer": "GPL v2.0; independent process with complete unmodified source and LICENSE retained",
+    "tlslite-ng": "Retain complete source and mixed LICENSE including LGPL-2.1; not a verified-certificate client",
+    "wheels": "Retain full wheel contents including all dist-info license files",
+    "os": "Retain /usr/share/doc copyright files; no prebuilt image redistribution is part of this pilot",
+    "iproute2": "GPL-2.0; retain complete unmodified source and COPYING for the private tc build"
+  }
+}

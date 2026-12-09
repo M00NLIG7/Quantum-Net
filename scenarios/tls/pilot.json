@@ -1,0 +1,3590 @@
+{
+  "schema": "quantum-net.tls-scenario/v1",
+  "id": "bounded-tls-pilot",
+  "purpose": "Verified TLS regression coverage, including deliberate required-hybrid failures.",
+  "intent": "Reproduce dependency and group-configuration changes without confusing successful classical TLS with hybrid-policy success.",
+  "lock": {
+    "path": "tls/dependencies.lock.json",
+    "sha256": "774ce09de62e91dd8f2135a14d477f87f8b02f46f13d6844342a681f9d58e421"
+  },
+  "adapter_refs": {
+    "openssl": "openssl@3.5.10",
+    "go": "go@1.27.5"
+  },
+  "fixture": {
+    "path": "fixtures/payload.txt",
+    "sha256": "ad230fed0fb08023b146f0cfb8a0694ac90a7174ed9d6b12cc9b0a6353fe1f20",
+    "bytes": 68
+  },
+  "certificate": {
+    "algorithm": "ecdsa-p256",
+    "dns": "server.pilot.invalid",
+    "ca_hours": 48,
+    "leaf_hours": 24,
+    "backdate_seconds": 300
+  },
+  "cases": [
+    {
+      "id": "openssl-to-openssl-hybrid",
+      "family": "negotiation",
+      "purpose": "openssl to openssl hybrid",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-openssl-classical",
+      "family": "negotiation",
+      "purpose": "openssl to openssl classical",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_only",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-openssl-regression-before",
+      "family": "fallback",
+      "purpose": "openssl to openssl regression before",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-openssl-regression-after",
+      "family": "fallback",
+      "purpose": "openssl to openssl regression after",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-regression-before"
+    },
+    {
+      "id": "openssl-to-openssl-allowed-fallback",
+      "family": "fallback",
+      "purpose": "openssl to openssl allowed fallback",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_allowed",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-regression-after"
+    },
+    {
+      "id": "openssl-to-openssl-strict-rejection",
+      "family": "fallback",
+      "purpose": "openssl to openssl strict rejection",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "tls_rejected"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-openssl-regression-restored",
+      "family": "fallback",
+      "purpose": "openssl to openssl regression restored",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-regression-after"
+    },
+    {
+      "id": "openssl-to-openssl-network-baseline",
+      "family": "network",
+      "purpose": "openssl to openssl network baseline",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-openssl-network-fragmented",
+      "family": "network",
+      "purpose": "openssl to openssl network fragmented",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "fragmented",
+        "mtu": 1280,
+        "mss": 512,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": true,
+        "capabilities": [
+          "NET_ADMIN",
+          "NET_RAW"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-network-baseline"
+    },
+    {
+      "id": "openssl-to-openssl-network-delay",
+      "family": "network",
+      "purpose": "openssl to openssl network delay",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "delay",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 20,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-network-baseline"
+    },
+    {
+      "id": "openssl-to-openssl-network-loss-1",
+      "family": "network",
+      "purpose": "openssl to openssl network loss 1",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": false,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-1",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 1,
+        "seed": 1,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-network-baseline"
+    },
+    {
+      "id": "openssl-to-openssl-network-loss-100",
+      "family": "network",
+      "purpose": "openssl to openssl network loss 100",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "timeout",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "transport_timeout"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-100",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 100,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 2,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-network-baseline"
+    },
+    {
+      "id": "openssl-to-openssl-hybrid-wrong-ca",
+      "family": "certificate",
+      "purpose": "openssl to openssl hybrid wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-hybrid"
+    },
+    {
+      "id": "openssl-to-openssl-hybrid-wrong-name",
+      "family": "certificate",
+      "purpose": "openssl to openssl hybrid wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-hybrid"
+    },
+    {
+      "id": "openssl-to-openssl-classical-wrong-ca",
+      "family": "certificate",
+      "purpose": "openssl to openssl classical wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-classical"
+    },
+    {
+      "id": "openssl-to-openssl-classical-wrong-name",
+      "family": "certificate",
+      "purpose": "openssl to openssl classical wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-openssl-classical"
+    },
+    {
+      "id": "openssl-to-go-hybrid",
+      "family": "negotiation",
+      "purpose": "openssl to go hybrid",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-go-classical",
+      "family": "negotiation",
+      "purpose": "openssl to go classical",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_only",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-go-regression-before",
+      "family": "fallback",
+      "purpose": "openssl to go regression before",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-go-regression-after",
+      "family": "fallback",
+      "purpose": "openssl to go regression after",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-regression-before"
+    },
+    {
+      "id": "openssl-to-go-allowed-fallback",
+      "family": "fallback",
+      "purpose": "openssl to go allowed fallback",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_allowed",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-regression-after"
+    },
+    {
+      "id": "openssl-to-go-strict-rejection",
+      "family": "fallback",
+      "purpose": "openssl to go strict rejection",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "tls_rejected"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-go-regression-restored",
+      "family": "fallback",
+      "purpose": "openssl to go regression restored",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-regression-after"
+    },
+    {
+      "id": "openssl-to-go-network-baseline",
+      "family": "network",
+      "purpose": "openssl to go network baseline",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-go-network-fragmented",
+      "family": "network",
+      "purpose": "openssl to go network fragmented",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "fragmented",
+        "mtu": 1280,
+        "mss": 512,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": true,
+        "capabilities": [
+          "NET_ADMIN",
+          "NET_RAW"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-network-baseline"
+    },
+    {
+      "id": "openssl-to-go-network-delay",
+      "family": "network",
+      "purpose": "openssl to go network delay",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "delay",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 20,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-network-baseline"
+    },
+    {
+      "id": "openssl-to-go-network-loss-1",
+      "family": "network",
+      "purpose": "openssl to go network loss 1",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": false,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-1",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 1,
+        "seed": 1,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-network-baseline"
+    },
+    {
+      "id": "openssl-to-go-network-loss-100",
+      "family": "network",
+      "purpose": "openssl to go network loss 100",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "timeout",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "transport_timeout"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-100",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 100,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 2,
+      "upstream": null,
+      "baseline": "openssl-to-go-network-baseline"
+    },
+    {
+      "id": "openssl-to-go-hybrid-wrong-ca",
+      "family": "certificate",
+      "purpose": "openssl to go hybrid wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-hybrid"
+    },
+    {
+      "id": "openssl-to-go-hybrid-wrong-name",
+      "family": "certificate",
+      "purpose": "openssl to go hybrid wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-hybrid"
+    },
+    {
+      "id": "openssl-to-go-classical-wrong-ca",
+      "family": "certificate",
+      "purpose": "openssl to go classical wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-classical"
+    },
+    {
+      "id": "openssl-to-go-classical-wrong-name",
+      "family": "certificate",
+      "purpose": "openssl to go classical wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "openssl-to-go-classical"
+    },
+    {
+      "id": "go-to-openssl-hybrid",
+      "family": "negotiation",
+      "purpose": "go to openssl hybrid",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-openssl-classical",
+      "family": "negotiation",
+      "purpose": "go to openssl classical",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_only",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-openssl-regression-before",
+      "family": "fallback",
+      "purpose": "go to openssl regression before",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-openssl-regression-after",
+      "family": "fallback",
+      "purpose": "go to openssl regression after",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-regression-before"
+    },
+    {
+      "id": "go-to-openssl-allowed-fallback",
+      "family": "fallback",
+      "purpose": "go to openssl allowed fallback",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_allowed",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-regression-after"
+    },
+    {
+      "id": "go-to-openssl-strict-rejection",
+      "family": "fallback",
+      "purpose": "go to openssl strict rejection",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "tls_rejected"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-openssl-regression-restored",
+      "family": "fallback",
+      "purpose": "go to openssl regression restored",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-regression-after"
+    },
+    {
+      "id": "go-to-openssl-network-baseline",
+      "family": "network",
+      "purpose": "go to openssl network baseline",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-openssl-network-fragmented",
+      "family": "network",
+      "purpose": "go to openssl network fragmented",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "fragmented",
+        "mtu": 1280,
+        "mss": 512,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": true,
+        "capabilities": [
+          "NET_ADMIN",
+          "NET_RAW"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-network-baseline"
+    },
+    {
+      "id": "go-to-openssl-network-delay",
+      "family": "network",
+      "purpose": "go to openssl network delay",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "delay",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 20,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-network-baseline"
+    },
+    {
+      "id": "go-to-openssl-network-loss-1",
+      "family": "network",
+      "purpose": "go to openssl network loss 1",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": false,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-1",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 1,
+        "seed": 1,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-network-baseline"
+    },
+    {
+      "id": "go-to-openssl-network-loss-100",
+      "family": "network",
+      "purpose": "go to openssl network loss 100",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "timeout",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "transport_timeout"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-100",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 100,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 2,
+      "upstream": null,
+      "baseline": "go-to-openssl-network-baseline"
+    },
+    {
+      "id": "go-to-openssl-hybrid-wrong-ca",
+      "family": "certificate",
+      "purpose": "go to openssl hybrid wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-hybrid"
+    },
+    {
+      "id": "go-to-openssl-hybrid-wrong-name",
+      "family": "certificate",
+      "purpose": "go to openssl hybrid wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-hybrid"
+    },
+    {
+      "id": "go-to-openssl-classical-wrong-ca",
+      "family": "certificate",
+      "purpose": "go to openssl classical wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-classical"
+    },
+    {
+      "id": "go-to-openssl-classical-wrong-name",
+      "family": "certificate",
+      "purpose": "go to openssl classical wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-openssl-classical"
+    },
+    {
+      "id": "go-to-go-hybrid",
+      "family": "negotiation",
+      "purpose": "go to go hybrid",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-go-classical",
+      "family": "negotiation",
+      "purpose": "go to go classical",
+      "intent": "TLS pilot contract: negotiation coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_only",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-go-regression-before",
+      "family": "fallback",
+      "purpose": "go to go regression before",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-go-regression-after",
+      "family": "fallback",
+      "purpose": "go to go regression after",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-regression-before"
+    },
+    {
+      "id": "go-to-go-allowed-fallback",
+      "family": "fallback",
+      "purpose": "go to go allowed fallback",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "classical_allowed",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          29
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-regression-after"
+    },
+    {
+      "id": "go-to-go-strict-rejection",
+      "family": "fallback",
+      "purpose": "go to go strict rejection",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "tls_rejected"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-go-regression-restored",
+      "family": "fallback",
+      "purpose": "go to go regression restored",
+      "intent": "TLS pilot contract: fallback coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": null,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-regression-after"
+    },
+    {
+      "id": "go-to-go-network-baseline",
+      "family": "network",
+      "purpose": "go to go network baseline",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-go-network-fragmented",
+      "family": "network",
+      "purpose": "go to go network fragmented",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "fragmented",
+        "mtu": 1280,
+        "mss": 512,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": true,
+        "capabilities": [
+          "NET_ADMIN",
+          "NET_RAW"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-network-baseline"
+    },
+    {
+      "id": "go-to-go-network-delay",
+      "family": "network",
+      "purpose": "go to go network delay",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "delay",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 20,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-network-baseline"
+    },
+    {
+      "id": "go-to-go-network-loss-1",
+      "family": "network",
+      "purpose": "go to go network loss 1",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": false,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": false,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-1",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 1,
+        "seed": 1,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-network-baseline"
+    },
+    {
+      "id": "go-to-go-network-loss-100",
+      "family": "network",
+      "purpose": "go to go network loss 100",
+      "intent": "TLS pilot contract: network coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "timeout",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "transport_timeout"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "loss-100",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 100,
+        "seed": null,
+        "capture": false,
+        "capabilities": [
+          "NET_ADMIN"
+        ]
+      },
+      "trials": 1,
+      "deadline_seconds": 2,
+      "upstream": null,
+      "baseline": "go-to-go-network-baseline"
+    },
+    {
+      "id": "go-to-go-hybrid-wrong-ca",
+      "family": "certificate",
+      "purpose": "go to go hybrid wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-hybrid"
+    },
+    {
+      "id": "go-to-go-hybrid-wrong-name",
+      "family": "certificate",
+      "purpose": "go to go hybrid wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-hybrid"
+    },
+    {
+      "id": "go-to-go-classical-wrong-ca",
+      "family": "certificate",
+      "purpose": "go to go classical wrong ca",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "wrong_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "unknown_ca",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "unknown_ca"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-classical"
+    },
+    {
+      "id": "go-to-go-classical-wrong-name",
+      "family": "certificate",
+      "purpose": "go to go classical wrong name",
+      "intent": "TLS pilot contract: certificate coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        29
+      ],
+      "server_groups": [
+        29
+      ],
+      "client_initial_share": "default",
+      "server_name": "wrong.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "hostname_mismatch",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": null,
+        "reason": "hostname_mismatch"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": "go-to-go-classical"
+    },
+    {
+      "id": "openssl-to-openssl-hybrid-hrr",
+      "family": "hrr",
+      "purpose": "openssl to openssl hybrid hrr",
+      "intent": "TLS pilot contract: hrr coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "x25519_only",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": true,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-openssl-p256-hrr-diagnostic",
+      "family": "hrr",
+      "purpose": "go to openssl p256 hrr diagnostic",
+      "intent": "TLS pilot contract: hrr coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "openssl",
+      "client_groups": [
+        4588,
+        23
+      ],
+      "server_groups": [
+        23
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          23
+        ],
+        "hrr": true,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-openssl-classical",
+      "family": "malformed",
+      "purpose": "upstream to openssl classical",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: malformed classical part",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-openssl-pqc-zero",
+      "family": "malformed",
+      "purpose": "upstream to openssl pqc zero",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: malformed pqc part, variable 0",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-openssl-truncated",
+      "family": "malformed",
+      "purpose": "upstream to openssl truncated",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: truncated key share",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-openssl-padded",
+      "family": "malformed",
+      "purpose": "upstream to openssl padded",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: padded key share",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-openssl-hrr",
+      "family": "hrr",
+      "purpose": "upstream to openssl hrr",
+      "intent": "TLS pilot contract: hrr coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "openssl",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "established",
+        "trust": "not_checked",
+        "application": "unknown",
+        "groups": [
+          4588
+        ],
+        "hrr": true,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: basic connection with HRR",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "openssl-to-go-hybrid-hrr",
+      "family": "hrr",
+      "purpose": "openssl to go hybrid hrr",
+      "intent": "TLS pilot contract: hrr coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "openssl",
+      "server": "go",
+      "client_groups": [
+        4588,
+        29
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "x25519_only",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": "hybrid_required",
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          4588
+        ],
+        "hrr": true,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "go-to-go-p256-hrr-diagnostic",
+      "family": "hrr",
+      "purpose": "go to go p256 hrr diagnostic",
+      "intent": "TLS pilot contract: hrr coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "go",
+      "server": "go",
+      "client_groups": [
+        4588,
+        23
+      ],
+      "server_groups": [
+        23
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "established",
+        "trust": "verified",
+        "application": "verified",
+        "groups": [
+          23
+        ],
+        "hrr": true,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": null,
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-go-classical",
+      "family": "malformed",
+      "purpose": "upstream to go classical",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: malformed classical part",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-go-pqc-zero",
+      "family": "malformed",
+      "purpose": "upstream to go pqc zero",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: malformed pqc part, variable 0",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-go-truncated",
+      "family": "malformed",
+      "purpose": "upstream to go truncated",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: truncated key share",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-go-padded",
+      "family": "malformed",
+      "purpose": "upstream to go padded",
+      "intent": "TLS pilot contract: malformed coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "rejected",
+        "trust": "not_checked",
+        "application": "not_sent",
+        "groups": [],
+        "hrr": null,
+        "alert": 47,
+        "reason": "illegal_parameter"
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: padded key share",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    },
+    {
+      "id": "upstream-to-go-hrr",
+      "family": "hrr",
+      "purpose": "upstream to go hrr",
+      "intent": "TLS pilot contract: hrr coverage with observations separate from policy verdicts.",
+      "required": true,
+      "client": "tlsfuzzer",
+      "server": "go",
+      "client_groups": [
+        4588
+      ],
+      "server_groups": [
+        4588
+      ],
+      "client_initial_share": "default",
+      "server_name": "server.pilot.invalid",
+      "trust": "run_ca",
+      "policy": null,
+      "expected": {
+        "handshake": "established",
+        "trust": "not_checked",
+        "application": "unknown",
+        "groups": [
+          4588
+        ],
+        "hrr": true,
+        "alert": null,
+        "reason": null
+      },
+      "network": {
+        "topology": "internal_pair",
+        "profile": "baseline",
+        "mtu": 1500,
+        "mss": null,
+        "delay_ms": 0,
+        "loss_percent": 0,
+        "seed": null,
+        "capture": false,
+        "capabilities": []
+      },
+      "trials": 1,
+      "deadline_seconds": 10,
+      "upstream": {
+        "commit": "51aad6e9ae42f5b045fa9b76129fe0746631784d",
+        "module": "tlsfuzzer._apps.test_tls13_mlkem",
+        "script_version": 6,
+        "probe": "x25519mlkem768: basic connection with HRR",
+        "sanity_before_after": true
+      },
+      "baseline": null
+    }
+  ]
+}

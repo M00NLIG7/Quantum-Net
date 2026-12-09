@@ -12,7 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     started = time.monotonic()
     commands = [
-        ["ruff", "check", "--no-cache", "examples/python", "tools", "run.py", "tests"],
+        [
+            "ruff",
+            "check",
+            "--no-cache",
+            "examples/python",
+            "tools",
+            "run.py",
+            "tests",
+            "tls",
+        ],
         [
             "ruff",
             "format",
@@ -22,6 +31,7 @@ def main():
             "tools",
             "run.py",
             "tests",
+            "tls",
         ],
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
     ]

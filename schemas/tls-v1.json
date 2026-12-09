@@ -1,0 +1,2246 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "quantum-net.tls-contracts/v1",
+  "definitions": {
+    "expectation": {
+      "type": "object",
+      "properties": {
+        "handshake": {
+          "enum": [
+            "established",
+            "rejected",
+            "timeout"
+          ]
+        },
+        "trust": {
+          "enum": [
+            "verified",
+            "unknown_ca",
+            "hostname_mismatch",
+            "not_checked"
+          ]
+        },
+        "application": {
+          "enum": [
+            "verified",
+            "not_sent",
+            "unknown"
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "enum": [
+              4588,
+              29,
+              23
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "hrr": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alert": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "handshake",
+        "trust",
+        "application",
+        "groups",
+        "hrr",
+        "alert",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "topology": {
+          "const": "internal_pair"
+        },
+        "profile": {
+          "enum": [
+            "baseline",
+            "fragmented",
+            "delay",
+            "loss-1",
+            "loss-100"
+          ]
+        },
+        "mtu": {
+          "enum": [
+            1500,
+            1280
+          ]
+        },
+        "mss": {
+          "anyOf": [
+            {
+              "const": 512
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "delay_ms": {
+          "enum": [
+            0,
+            20
+          ]
+        },
+        "loss_percent": {
+          "enum": [
+            0,
+            1,
+            100
+          ]
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "const": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capture": {
+          "type": "boolean"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "NET_ADMIN",
+              "NET_RAW"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "topology",
+        "profile",
+        "mtu",
+        "mss",
+        "delay_ms",
+        "loss_percent",
+        "seed",
+        "capture",
+        "capabilities"
+      ],
+      "additionalProperties": false
+    },
+    "upstream": {
+      "type": "object",
+      "properties": {
+        "commit": {
+          "const": "51aad6e9ae42f5b045fa9b76129fe0746631784d"
+        },
+        "module": {
+          "const": "tlsfuzzer._apps.test_tls13_mlkem"
+        },
+        "script_version": {
+          "const": 6
+        },
+        "probe": {
+          "enum": [
+            "x25519mlkem768: malformed classical part",
+            "x25519mlkem768: malformed pqc part, variable 0",
+            "x25519mlkem768: truncated key share",
+            "x25519mlkem768: padded key share",
+            "x25519mlkem768: basic connection with HRR"
+          ]
+        },
+        "sanity_before_after": {
+          "const": true
+        }
+      },
+      "required": [
+        "commit",
+        "module",
+        "script_version",
+        "probe",
+        "sanity_before_after"
+      ],
+      "additionalProperties": false
+    },
+    "case": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,95}$"
+        },
+        "family": {
+          "enum": [
+            "negotiation",
+            "fallback",
+            "hrr",
+            "network",
+            "certificate",
+            "malformed"
+          ]
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "intent": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "client": {
+          "enum": [
+            "openssl",
+            "go",
+            "tlsfuzzer"
+          ]
+        },
+        "server": {
+          "enum": [
+            "openssl",
+            "go"
+          ]
+        },
+        "client_groups": {
+          "type": "array",
+          "items": {
+            "enum": [
+              4588,
+              29,
+              23
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "server_groups": {
+          "type": "array",
+          "items": {
+            "enum": [
+              4588,
+              29,
+              23
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "client_initial_share": {
+          "enum": [
+            "default",
+            "x25519_only"
+          ]
+        },
+        "server_name": {
+          "enum": [
+            "server.pilot.invalid",
+            "wrong.pilot.invalid"
+          ]
+        },
+        "trust": {
+          "enum": [
+            "run_ca",
+            "wrong_ca"
+          ]
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "enum": [
+                "hybrid_required",
+                "classical_allowed",
+                "classical_only"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected": {
+          "$ref": "#/definitions/expectation"
+        },
+        "network": {
+          "$ref": "#/definitions/network"
+        },
+        "trials": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "deadline_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "upstream": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/upstream"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "family",
+        "purpose",
+        "intent",
+        "required",
+        "client",
+        "server",
+        "client_groups",
+        "server_groups",
+        "client_initial_share",
+        "server_name",
+        "trust",
+        "policy",
+        "expected",
+        "network",
+        "trials",
+        "deadline_seconds",
+        "upstream",
+        "baseline"
+      ],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "quantum-net.tls-scenario/v1"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,95}$"
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "intent": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "lock": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+              "maxLength": 512
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "adapter_refs": {
+          "type": "object",
+          "properties": {
+            "openssl": {
+              "const": "openssl@3.5.10"
+            },
+            "go": {
+              "const": "go@1.27.5"
+            }
+          },
+          "required": [
+            "openssl",
+            "go"
+          ],
+          "additionalProperties": false
+        },
+        "fixture": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+              "maxLength": 512
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1048576
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes"
+          ],
+          "additionalProperties": false
+        },
+        "certificate": {
+          "type": "object",
+          "properties": {
+            "algorithm": {
+              "const": "ecdsa-p256"
+            },
+            "dns": {
+              "const": "server.pilot.invalid"
+            },
+            "ca_hours": {
+              "const": 48
+            },
+            "leaf_hours": {
+              "const": 24
+            },
+            "backdate_seconds": {
+              "const": 300
+            }
+          },
+          "required": [
+            "algorithm",
+            "dns",
+            "ca_hours",
+            "leaf_hours",
+            "backdate_seconds"
+          ],
+          "additionalProperties": false
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/case"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "schema",
+        "id",
+        "purpose",
+        "intent",
+        "lock",
+        "adapter_refs",
+        "fixture",
+        "certificate",
+        "cases"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "ready"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1024,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "address",
+                "port"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "transport"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "outcome": {
+                  "enum": [
+                    "established",
+                    "rejected",
+                    "timeout",
+                    "unknown"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,95}$"
+                },
+                "duration_ms": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "mss": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "connection",
+                "outcome",
+                "reason",
+                "duration_ms",
+                "mss"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "alert"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "direction": {
+                  "enum": [
+                    "sent",
+                    "received"
+                  ]
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                },
+                "description": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              "required": [
+                "connection",
+                "direction",
+                "level",
+                "description"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "handshake_message"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "direction": {
+                  "enum": [
+                    "sent",
+                    "received"
+                  ]
+                },
+                "type": {
+                  "enum": [
+                    1,
+                    2
+                  ]
+                },
+                "hex": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-f]{2})+$",
+                  "maxLength": 131072
+                }
+              },
+              "required": [
+                "connection",
+                "direction",
+                "type",
+                "hex"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "handshake"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "outcome": {
+                  "enum": [
+                    "established",
+                    "rejected",
+                    "timeout",
+                    "unknown"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,95}$"
+                },
+                "tls": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 32
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cipher": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "group_id": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "group_name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hrr": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "resumed": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chain": {
+                  "enum": [
+                    "verified",
+                    "rejected",
+                    "not_applicable",
+                    "unknown"
+                  ]
+                },
+                "name": {
+                  "enum": [
+                    "verified",
+                    "rejected",
+                    "not_applicable",
+                    "unknown"
+                  ]
+                },
+                "authentication": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "classical-ecdsa-p256",
+                        "other"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "certificate_sha256": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "duration_ms": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "connection",
+                "outcome",
+                "reason",
+                "tls",
+                "cipher",
+                "group_id",
+                "group_name",
+                "hrr",
+                "resumed",
+                "chain",
+                "name",
+                "authentication",
+                "certificate_sha256",
+                "duration_ms"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "application"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "outcome": {
+                  "enum": [
+                    "verified",
+                    "mismatch",
+                    "not_sent",
+                    "unknown"
+                  ]
+                },
+                "bytes_sent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1056768
+                },
+                "bytes_received": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1056768
+                },
+                "sha256": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "duration_ms": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reason": {
+                  "enum": [
+                    "ok",
+                    "not_attempted",
+                    "transport_timeout",
+                    "application_mismatch",
+                    "evidence_limit"
+                  ]
+                }
+              },
+              "required": [
+                "connection",
+                "outcome",
+                "bytes_sent",
+                "bytes_received",
+                "sha256",
+                "duration_ms",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "const": "quantum-net.tls-event/v1"
+            },
+            "run_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "case_id": {
+              "type": "string",
+              "maxLength": 96
+            },
+            "trial": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "role": {
+              "enum": [
+                "client",
+                "server"
+              ]
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "kind": {
+              "const": "terminal"
+            },
+            "elapsed_ms": {
+              "type": "number",
+              "minimum": 0
+            },
+            "content": {
+              "type": "object",
+              "properties": {
+                "connections": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "exit": {
+                  "enum": [
+                    0,
+                    1,
+                    2
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,95}$"
+                }
+              },
+              "required": [
+                "connections",
+                "exit",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schema",
+            "run_id",
+            "case_id",
+            "trial",
+            "role",
+            "sequence",
+            "kind",
+            "elapsed_ms",
+            "content"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "handshake": {
+          "enum": [
+            "established",
+            "rejected",
+            "timeout",
+            "not_started",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,95}$"
+        },
+        "tls": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cipher": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group_name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hrr": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resumed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chain": {
+          "enum": [
+            "verified",
+            "rejected",
+            "not_checked",
+            "unknown"
+          ]
+        },
+        "name": {
+          "enum": [
+            "verified",
+            "rejected",
+            "not_checked",
+            "unknown"
+          ]
+        },
+        "authentication": {
+          "anyOf": [
+            {
+              "enum": [
+                "classical-ecdsa-p256",
+                "other"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "certificate_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "application": {
+          "enum": [
+            "verified",
+            "mismatch",
+            "not_sent",
+            "unknown"
+          ]
+        },
+        "payload_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bytes_sent": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bytes_received": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alert": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "peer_agreement": {
+          "enum": [
+            "matched",
+            "conflict",
+            "unavailable",
+            "not_applicable"
+          ]
+        },
+        "trace_agreement": {
+          "enum": [
+            "matched",
+            "conflict",
+            "unavailable"
+          ]
+        },
+        "probe": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "passed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sanity": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "selected": {
+                  "enum": [
+                    "x25519mlkem768: malformed classical part",
+                    "x25519mlkem768: malformed pqc part, variable 0",
+                    "x25519mlkem768: truncated key share",
+                    "x25519mlkem768: padded key share",
+                    "x25519mlkem768: basic connection with HRR"
+                  ]
+                },
+                "script_version": {
+                  "const": 6
+                }
+              },
+              "required": [
+                "total",
+                "passed",
+                "failed",
+                "sanity",
+                "selected",
+                "script_version"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "application_reason": {
+          "enum": [
+            "ok",
+            "not_attempted",
+            "transport_timeout",
+            "application_mismatch",
+            "evidence_limit",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "handshake",
+        "reason",
+        "tls",
+        "cipher",
+        "group_id",
+        "group_name",
+        "hrr",
+        "resumed",
+        "chain",
+        "name",
+        "authentication",
+        "certificate_sha256",
+        "application",
+        "payload_sha256",
+        "bytes_sent",
+        "bytes_received",
+        "alert",
+        "peer_agreement",
+        "trace_agreement",
+        "probe",
+        "application_reason"
+      ],
+      "additionalProperties": false
+    },
+    "case_result": {
+      "type": "object",
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,95}$"
+        },
+        "trial": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "family": {
+          "enum": [
+            "negotiation",
+            "fallback",
+            "hrr",
+            "network",
+            "certificate",
+            "malformed"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "client": {
+          "enum": [
+            "openssl",
+            "go",
+            "tlsfuzzer"
+          ]
+        },
+        "server": {
+          "enum": [
+            "openssl",
+            "go"
+          ]
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "enum": [
+                "hybrid_required",
+                "classical_allowed",
+                "classical_only"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "not_started",
+            "terminal",
+            "missing"
+          ]
+        },
+        "attempted": {
+          "type": "boolean"
+        },
+        "observed": {
+          "$ref": "#/definitions/observation"
+        },
+        "expected": {
+          "$ref": "#/definitions/expectation"
+        },
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail",
+            "error",
+            "unsupported",
+            "cancelled"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,95}$"
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "timing": {
+          "type": "object",
+          "properties": {
+            "setup_ms": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "connect_ms": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "handshake_ms": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "application_ms": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "setup_ms",
+            "connect_ms",
+            "handshake_ms",
+            "application_ms"
+          ],
+          "additionalProperties": false
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+            "maxLength": 512
+          },
+          "minItems": 0,
+          "maxItems": 32
+        },
+        "cleanup_complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "case_id",
+        "trial",
+        "family",
+        "required",
+        "client",
+        "server",
+        "policy",
+        "state",
+        "attempted",
+        "observed",
+        "expected",
+        "verdict",
+        "reason",
+        "detail",
+        "timing",
+        "evidence",
+        "cleanup_complete"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "planned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_started": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attempted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terminal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fail": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unsupported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "planned",
+        "not_started",
+        "attempted",
+        "terminal",
+        "missing",
+        "pass",
+        "fail",
+        "error",
+        "unsupported",
+        "cancelled"
+      ],
+      "additionalProperties": false
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "container",
+            "network"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "owner": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "removed": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,95}$"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "owner",
+        "removed",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "adapter_identity": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "binary_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "initial_share_control": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "group_observation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hrr_observation": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "godebug": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "linked_libraries": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "minItems": 0,
+              "maxItems": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "providers": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "minItems": 0,
+              "maxItems": 16
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "binary_sha256",
+        "initial_share_control",
+        "group_observation",
+        "hrr_observation",
+        "godebug",
+        "linked_libraries",
+        "providers"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "quantum-net.tls-result/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lock_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "architecture": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "amd64",
+                    "arm64"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "os": {
+              "anyOf": [
+                {
+                  "const": "linux"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kernel": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "docker_version": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "architecture",
+            "os",
+            "kernel",
+            "docker_version"
+          ],
+          "additionalProperties": false
+        },
+        "adapters": {
+          "type": "object",
+          "properties": {
+            "openssl": {
+              "$ref": "#/definitions/adapter_identity"
+            },
+            "go": {
+              "$ref": "#/definitions/adapter_identity"
+            }
+          },
+          "required": [
+            "openssl",
+            "go"
+          ],
+          "additionalProperties": false
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/case_result"
+          },
+          "minItems": 1,
+          "maxItems": 20000
+        },
+        "counts": {
+          "$ref": "#/definitions/counts"
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            2,
+            130
+          ]
+        },
+        "cleanup": {
+          "type": "object",
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/resource"
+              },
+              "minItems": 0,
+              "maxItems": 60000
+            }
+          },
+          "required": [
+            "complete",
+            "resources"
+          ],
+          "additionalProperties": false
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "manifest": {
+          "$ref": "#/definitions/scenario"
+        },
+        "setup_error": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "run_id",
+        "source_commit",
+        "manifest_sha256",
+        "lock_sha256",
+        "image",
+        "adapters",
+        "cases",
+        "counts",
+        "exit_code",
+        "cleanup",
+        "cancelled",
+        "manifest",
+        "setup_error"
+      ],
+      "additionalProperties": false
+    },
+    "evidence_index": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "quantum-net.tls-evidence/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+                "maxLength": 512
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "origin": {
+                "enum": [
+                  "controller",
+                  "client",
+                  "server",
+                  "network",
+                  "cleanup",
+                  "certificate",
+                  "manifest",
+                  "lock"
+                ]
+              },
+              "redaction": {
+                "const": "public_only"
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "bytes",
+              "origin",
+              "redaction"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 300000
+        }
+      },
+      "required": [
+        "schema",
+        "run_id",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "adapter_request": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "quantum-net.tls-adapter-request/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+        },
+        "case_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$"
+        },
+        "trial": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "role": {
+          "enum": [
+            "client",
+            "server"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "pattern": "^(?:[0-9]{1,3}\\.){3}[0-9]{1,3}$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 65535
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "enum": [
+              4588,
+              29,
+              23
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "initial_share": {
+          "enum": [
+            "default",
+            "x25519_only"
+          ]
+        },
+        "server_name": {
+          "enum": [
+            "server.pilot.invalid",
+            "wrong.pilot.invalid"
+          ]
+        },
+        "deadline_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30000
+        },
+        "connections": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "mss": {
+          "enum": [
+            null,
+            512
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "run_id",
+        "case_id",
+        "trial",
+        "role",
+        "host",
+        "port",
+        "groups",
+        "initial_share",
+        "server_name",
+        "deadline_ms",
+        "connections",
+        "mss"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/scenario"
+    },
+    {
+      "$ref": "#/definitions/event"
+    },
+    {
+      "$ref": "#/definitions/result"
+    },
+    {
+      "$ref": "#/definitions/evidence_index"
+    },
+    {
+      "$ref": "#/definitions/adapter_request"
+    }
+  ]
+}
