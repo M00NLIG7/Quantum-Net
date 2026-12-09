@@ -3,7 +3,7 @@
 A Linux-first, research-only collection of Python, Rust and Go examples for
 **ML-KEM-768**, **ML-DSA-65**, and framed **HKDF-SHA-256 / AES-256-GCM** exchange.
 
-**This is not a production secure channel.** The network examples do not
+**This is not a production secure channel.** The QNET research exchanges do not
 authenticate peers and are vulnerable to active impersonation. Standalone
 signature verification does not change that. No audit, production-security or
 FIPS-validation claim is made. Use public test data only.
@@ -44,6 +44,19 @@ failure/timeout records rather than interpreting a completed runner as a
 successful exchange. Capture requires only `NET_RAW`; non-baseline network
 profiles require `NET_ADMIN` **inside the disposable container**, never on the
 host. No arbitrary interface option exists.
+
+## Private TLS regression pilot
+
+The separate [bounded TLS pilot](docs/tls-pilot.md) exercises pinned OpenSSL and
+Go TLS 1.3 across all four pairings, with disposable verified server identities,
+explicit hybrid/classical policies and offline HTML/JSON/JUnit reports. It does
+not change QNET's research protocol or scan production endpoints.
+
+Its reference matrix deliberately preserves four policy failures when a server
+removes hybrid support. The qualification command checks those intended failures
+and restoration; it does not count every completed connection as hybrid success.
+See the [TLS contracts](docs/tls-contracts.md) and
+[reuse comparison](docs/tls-reuse.md) for coverage and limitations.
 
 ## Learn by language and purpose
 

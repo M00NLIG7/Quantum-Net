@@ -91,7 +91,10 @@ def judge(
     if not (probe and observed["handshake"] == "established"):
         if observed["bytes_sent"] is None or observed["bytes_received"] is None:
             return "error", "missing_application_evidence"
-        if observed["application"] == "unknown":
+        if observed["application"] == "unknown" and not (
+            observed["handshake"] == "established"
+            and observed["application_reason"] == "transport_timeout"
+        ):
             return "error", "missing_application_evidence"
     if observed["handshake"] == "established":
         if (

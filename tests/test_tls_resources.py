@@ -28,6 +28,18 @@ class TLSResourceTests(unittest.TestCase):
         self.assertEqual(status, 0)
 
     @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
+    def test_public_fixture_stdin_remains_owned_by_its_caller(self):
+        fixture = ROOT / "fixtures/payload.txt"
+        with fixture.open("rb") as incoming:
+            output, diagnosis, status = command(
+                [shutil.which("cat")], timeout=2, input_file=incoming
+            )
+            self.assertFalse(incoming.closed)
+        self.assertEqual(output, fixture.read_bytes())
+        self.assertEqual(diagnosis, b"")
+        self.assertEqual(status, 0)
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open"), "Linux process exit monitoring")
     def test_output_bound_stops_and_reaps_the_owned_child(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "payload.txt"

@@ -26,18 +26,24 @@ class CommandError(RuntimeError):
 
 
 class Process:
-    def __init__(self, arguments, timeout, *, data=None, limit=2 * 1024 * 1024):
+    def __init__(
+        self, arguments, timeout, *, data=None, input_file=None, limit=2 * 1024 * 1024
+    ):
         if not hasattr(os, "pidfd_open"):
             raise CommandError("linux_process_monitor_unavailable")
         if timeout <= 0:
             raise CommandError("command_budget_exhausted")
+        if data is not None and input_file is not None:
+            raise CommandError("ambiguous_command_input")
         if data is not None and len(data) > 4096:
             raise CommandError("command_input_exceeds_bound")
         self.selector = selectors.DefaultSelector()
         try:
             self.process = subprocess.Popen(
                 arguments,
-                stdin=subprocess.PIPE if data is not None else subprocess.DEVNULL,
+                stdin=input_file
+                if input_file is not None
+                else (subprocess.PIPE if data is not None else subprocess.DEVNULL),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 start_new_session=True,
@@ -162,8 +168,16 @@ class Process:
                 signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
 
 
-def command(arguments, timeout=5, *, data=None, check=True, limit=2 * 1024 * 1024):
-    process = Process(arguments, timeout, data=data, limit=limit)
+def command(
+    arguments,
+    timeout=5,
+    *,
+    data=None,
+    input_file=None,
+    check=True,
+    limit=2 * 1024 * 1024,
+):
+    process = Process(arguments, timeout, data=data, input_file=input_file, limit=limit)
     return process.finish(check=check)
 
 
@@ -192,11 +206,20 @@ def may_remove(run_id, resource, observed_id, observed_owner):
     )
 
 
-def inspect_identity(resource, timeout):
+def inspect_identity(resource, timeout, *, docker_host=None):
     labels = ".Config.Labels" if resource.kind == "container" else ".Labels"
     template = "[{{json .Id}},{{json (index " + labels + ' "' + OWNER_LABEL + '")}}]'
     stdout, _, _ = command(
-        ["docker", resource.kind, "inspect", "--format", template, resource.id], timeout
+        [
+            "docker",
+            *(["--host", docker_host] if docker_host else []),
+            resource.kind,
+            "inspect",
+            "--format",
+            template,
+            resource.id,
+        ],
+        timeout,
     )
     value = json.loads(stdout)
     if not isinstance(value, list) or len(value) != 2:
@@ -204,7 +227,7 @@ def inspect_identity(resource, timeout):
     return value[0], value[1]
 
 
-def cleanup_owned(run_id, resources, timeout=5):
+def cleanup_owned(run_id, resources, timeout=5, *, docker_host=None):
     deadline = time.monotonic() + timeout
     receipts = []
     for resource in reversed(resources):
@@ -217,12 +240,17 @@ def cleanup_owned(run_id, resources, timeout=5):
         }
         try:
             observed_id, observed_owner = inspect_identity(
-                resource, deadline - time.monotonic()
+                resource, deadline - time.monotonic(), docker_host=docker_host
             )
             if not may_remove(run_id, resource, observed_id, observed_owner):
                 receipt["reason"] = "identity_mismatch"
             else:
-                arguments = ["docker", resource.kind, "rm"]
+                arguments = [
+                    "docker",
+                    *(["--host", docker_host] if docker_host else []),
+                    resource.kind,
+                    "rm",
+                ]
                 if resource.kind == "container":
                     arguments.append("--force")
                 arguments.append(resource.id)

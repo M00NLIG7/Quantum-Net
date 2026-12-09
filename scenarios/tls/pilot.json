@@ -5,7 +5,7 @@
   "intent": "Reproduce dependency and group-configuration changes without confusing successful classical TLS with hybrid-policy success.",
   "lock": {
     "path": "tls/dependencies.lock.json",
-    "sha256": "774ce09de62e91dd8f2135a14d477f87f8b02f46f13d6844342a681f9d58e421"
+    "sha256": "ed8ac4166b04f97034aaa24ef1a19efc21019929edfef4e5874f6ced0bca91ed"
   },
   "adapter_refs": {
     "openssl": "openssl@3.5.10",

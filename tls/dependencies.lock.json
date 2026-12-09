@@ -477,6 +477,7 @@
   "build": {
     "openssl_configure": [
       "--prefix=/opt/pilot/openssl",
+      "--libdir=lib",
       "--openssldir=/opt/pilot/openssl/ssl",
       "no-shared",
       "no-tests"

@@ -62,6 +62,7 @@ RUN --mount=type=secret,id=build_ca \
 COPY examples/python /app/examples/python
 COPY tools /app/tools
 COPY run.py /app/run.py
+COPY tls_pilot.py /app/tls_pilot.py
 COPY fixtures /app/fixtures
 COPY scenarios /app/scenarios
 COPY tests /app/tests

@@ -82,6 +82,28 @@ journey, exercises real isolated workloads and retains raw experiment outputs.
 A workflow definition or locally passing command is not evidence that a hosted
 run passed; inspect that run's actual results.
 
+## Additive TLS pilot
+
+Build the separately pinned runtime from a clean committed source version as
+[the TLS guide](tls-pilot.md) describes. Its image build runs the native Go
+format/vet/unit checks and compiles the OpenSSL adapter with warnings denied.
+The existing Python gate also checks the TLS contracts, policy/accounting,
+process and bundle rules, without replacing the QNET checks above.
+
+Run the complete reference matrix, retain its bundle, and qualify it with
+`python3 tools/verify_tls_pilot.py --bundle results/tls/RUN`. The matrix's exit 1
+is expected only when the four deliberate downgrade cases fail for the exact
+intended reason and all remaining required cases pass. Check the actual bundle;
+a nonzero command or a qualified source definition is not execution evidence.
+
+Also exercise offline reconstruction, hash/schema/path rejection, fresh-identity
+active replay, concurrent runs, ready-server cancellation, setup/process loss and
+owned cleanup. Capture must show split ClientHello packets with actual controls,
+not merely multiple writes. Preserve both architecture results and distinguish
+emulation from native hardware. Each new or changed test must reject its guarded
+defect and pass the required restored rounds; development runs do not substitute
+for the final clean-version qualification.
+
 ## Evidence and limitations
 
 Record exact tool/library/image versions, commands, exit status, raw terminal

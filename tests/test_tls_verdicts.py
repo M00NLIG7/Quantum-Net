@@ -235,6 +235,40 @@ class TLSVerdictTests(unittest.TestCase):
                             2,
                         )
 
+    def test_measured_application_timeout_remains_a_visible_loss_diagnostic(self):
+        for case in self.scenario["cases"]:
+            if case["network"]["profile"] != "loss-1":
+                continue
+            for group, name, expected_exit in (
+                (4588, "X25519MLKEM768", 0),
+                (29, "X25519", 1),
+            ):
+                value = self.observation(group, name)
+                value.update(
+                    application="unknown",
+                    application_reason="transport_timeout",
+                    payload_sha256=None,
+                    bytes_sent=0,
+                    bytes_received=0,
+                )
+                with self.subTest(case=case["id"], group=group):
+                    verdict, reason = judge(case, value, self.fixture)
+                    self.assertEqual(verdict, "fail")
+                    self.assertNotEqual(reason, "required_hybrid_absent")
+                    self.assertEqual(
+                        exit_code(
+                            [
+                                {
+                                    "verdict": verdict,
+                                    "reason": reason,
+                                    "required": case["required"],
+                                    "family": case["family"],
+                                }
+                            ]
+                        ),
+                        expected_exit,
+                    )
+
     def test_loss_timeout_never_suppresses_known_negotiation_violations(self):
         for case in self.scenario["cases"]:
             if case["network"]["profile"] != "loss-1":

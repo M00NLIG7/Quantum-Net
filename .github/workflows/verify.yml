@@ -41,3 +41,68 @@ jobs:
           path: results/
           if-no-files-found: ignore
           retention-days: 14
+
+  tls:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            architecture: amd64
+          - runner: ubuntu-24.04-arm
+            architecture: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Fetch and verify immutable TLS inputs
+        run: |
+          python3 tls/inputs.py fetch --directory "$RUNNER_TEMP/tls-inputs" --architecture "${{ matrix.architecture }}"
+          python3 tls/inputs.py verify --directory "$RUNNER_TEMP/tls-inputs" --architecture "${{ matrix.architecture }}"
+          python3 -m venv "$RUNNER_TEMP/tls-env"
+          "$RUNNER_TEMP/tls-env/bin/pip" install --isolated --no-index --find-links "$RUNNER_TEMP/tls-inputs/wheels" fastjsonschema==2.22.3
+      - name: Build the source-bound TLS image and native checks
+        run: |
+          docker build --network none -f tls/Dockerfile \
+            --build-context "inputs=$RUNNER_TEMP/tls-inputs" \
+            --build-arg "SOURCE_REV=$(git rev-parse HEAD)" \
+            --build-arg "LOCK_SHA=$(sha256sum tls/dependencies.lock.json | cut -d' ' -f1)" \
+            -t quantum-net-tls:local .
+      - name: Run and qualify all reference TLS cases
+        run: |
+          set +e
+          "$RUNNER_TEMP/tls-env/bin/python" tls_pilot.py run --output "$RUNNER_TEMP/tls-results" > "$RUNNER_TEMP/tls-summary.json"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/tls-summary.json"
+          test "$status" -eq 1
+          bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-summary.json")
+          "$RUNNER_TEMP/tls-env/bin/python" tools/verify_tls_pilot.py --bundle "$bundle"
+      - name: Reconstruct offline and actively replay pinned inputs
+        run: |
+          bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-summary.json")
+          set +e
+          "$RUNNER_TEMP/tls-env/bin/python" tls_pilot.py render --bundle "$bundle" --formats html,json,junit
+          rendered=$?
+          "$RUNNER_TEMP/tls-env/bin/python" tls_pilot.py replay --bundle "$bundle" --output "$RUNNER_TEMP/tls-replay" > "$RUNNER_TEMP/tls-replay-summary.json"
+          replayed=$?
+          set -e
+          test "$rendered" -eq 1
+          test "$replayed" -eq 1
+          replay=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-replay-summary.json")
+          "$RUNNER_TEMP/tls-env/bin/python" tools/verify_tls_pilot.py --bundle "$replay"
+      - name: Preserve public TLS evidence and cleanup receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tls-${{ matrix.architecture }}-results
+          path: |
+            ${{ runner.temp }}/tls-results/
+            ${{ runner.temp }}/tls-replay/
+            ${{ runner.temp }}/tls-summary.json
+            ${{ runner.temp }}/tls-replay-summary.json
+          if-no-files-found: ignore
+          retention-days: 14

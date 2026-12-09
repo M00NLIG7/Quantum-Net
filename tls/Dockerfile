@@ -6,7 +6,7 @@ RUN python3 /build/inputs.py extract --directory /inputs --architecture "$TARGET
     && dpkg -i /inputs/debs/"$TARGETARCH"/*.deb \
     && rm -rf /inputs
 WORKDIR /opt/pilot/deps/openssl-3.5.10
-RUN ./Configure --prefix=/opt/pilot/openssl --openssldir=/opt/pilot/openssl/ssl no-shared no-tests \
+RUN ./Configure --prefix=/opt/pilot/openssl --libdir=lib --openssldir=/opt/pilot/openssl/ssl no-shared no-tests \
     && make -j2 && make install_sw
 WORKDIR /opt/pilot/deps/iproute2-7.3.0
 RUN make -j2 SUBDIRS='lib tc' TC_CONFIG_NO_XT=y \
@@ -27,3 +27,15 @@ ENV PATH=/opt/pilot/bin:/opt/pilot/openssl/bin:$PATH \
 WORKDIR /app
 COPY LICENSE /opt/pilot/licenses/quantum-net/LICENSE
 COPY docs/licensing.md /opt/pilot/licenses/quantum-net/SCOPE.md
+
+FROM deps AS pilot
+ARG SOURCE_REV=development
+ARG LOCK_SHA
+LABEL quantum-net.tls.source=$SOURCE_REV quantum-net.tls.lock=$LOCK_SHA
+COPY tls /build/tls
+COPY schemas /build/schemas
+COPY fixtures /build/fixtures
+WORKDIR /build/tls
+RUN --mount=type=tmpfs,target=/tmp/pilot-go-cache GOCACHE=/tmp/pilot-go-cache python3 build.py
+WORKDIR /app
+CMD ["tls-go", "describe"]

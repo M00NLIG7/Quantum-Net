@@ -63,7 +63,8 @@ docker build --network none --target deps -f tls/Dockerfile \
 ```
 
 The final application image and pilot execution are separate from this dependency
-stage. A dependency-stage build is not proof that the application matrix passes.
+stage; build and run them as the [TLS guide](tls-pilot.md) describes. A
+dependency-stage build is not proof that the application matrix passes.
 
 During initial resolution, container HTTPS could not validate the snapshot
 issuer. No TLS verification was disabled and no trust store was changed. Normal
@@ -98,6 +99,14 @@ The locally built dependency image contains:
 - Complete selected Python wheel contents under `/opt/pilot/deps/python`, including
   their `.dist-info` license files. Probe modules remain separate from original
   adapter/orchestration code.
+
+The application stage adds original Go/OpenSSL endpoint binaries, the disposable
+certificate generator, source/schema/public-fixture files and a build inventory.
+That inventory records compiler settings, binary hashes, actual shared-library
+paths/hashes and native runtime descriptions. Go build cache is a temporary
+memory mount, not a distributed runtime artifact. Live packet observation uses
+only NET_RAW inside the owned endpoint; offline tcpdump remains available for an
+independent reading without capture or identity-changing capabilities.
 
 Keeping these sources and notices does not by itself clear distribution of the
 whole image: its OS packages and other binary components have additional
