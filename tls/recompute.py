@@ -5,7 +5,7 @@ import hashlib
 import ssl
 
 from tls.bundle import verified_index
-from tls.capture import inspect_capture
+from tls.capture import capture_evidence
 from tls.contracts import (
     ContractError,
     load_scenario,
@@ -14,7 +14,7 @@ from tls.contracts import (
     sha256_file,
     validate,
 )
-from tls.network import check_effective
+from tls.network import check_network_evidence
 from tls.observations import native_observation, parse_events, upstream_observation
 from tls.resources import cleanup_receipt
 from tls.upstream import probe_report
@@ -117,6 +117,16 @@ def evaluate(root, case, trial, run_id, entries, fixture_sha256):
         and not meta["cancelled"]
     ):
         statuses = read_json(data("exits.json", "controller"))
+        expected_roles = {
+            "server",
+            "probe" if case["client"] == "tlsfuzzer" else "client",
+        } | ({"capture"} if case["network"]["capture"] else set())
+        if (
+            not isinstance(statuses, dict)
+            or set(statuses) != expected_roles
+            or any(type(value) is not int for value in statuses.values())
+        ):
+            raise ContractError("invalid process exit evidence")
         server = parse_events(
             data("server.jsonl", "server").read_bytes(),
             run_id,
@@ -160,19 +170,19 @@ def evaluate(root, case, trial, run_id, entries, fixture_sha256):
                     raise ContractError("native connection evidence conflicts")
             observed, phases = native_observation(case, client, server, fixture_sha256)
         timing.update(phases)
-        for name in ("network-before.json", "network-after.json"):
-            network = read_json(data(name, "network"))
-            if not isinstance(network, dict) or set(network) != {"client", "server"}:
-                raise ContractError("network evidence lacks an endpoint")
-            for state in network.values():
-                check_effective(case["network"], state)
+        check_network_evidence(
+            case["network"],
+            read_json(data("network-before.json", "network")),
+            read_json(data("network-after.json", "network")),
+            observed,
+        )
         if case["network"]["capture"]:
-            captured = inspect_capture(data("capture.pcap", "network").read_bytes())
-            if (
-                captured["group"] != observed["group_id"]
-                or captured["hrr"] != observed["hrr"]
-            ):
-                raise ContractError("captured negotiation conflicts with observations")
+            capture_evidence(
+                data("capture.pcap", "network").read_bytes(),
+                data("capture.stderr.txt", "network").read_bytes(),
+                statuses["capture"],
+                observed,
+            )
     if meta["state"] == "missing" and not meta["harness_error"]:
         raise ContractError("missing execution lacks an evidence error")
     verdict, reason = judge(

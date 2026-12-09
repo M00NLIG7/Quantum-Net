@@ -12,7 +12,7 @@ from tls.contracts import ROOT, ContractError, load_scenario, safe_path, sha256_
 from tls.docker import Endpoints
 from tls.execution import native_exchange
 from tls.identity import Identity
-from tls.network import configure, snapshot, check_effective
+from tls.network import configure, snapshot, check_network_evidence
 from tls.provenance import inspect
 from tls.recompute import evaluate, replay_record
 from tls.reporting import render
@@ -181,11 +181,11 @@ class Run:
             endpoints.start()
             before = configure(endpoints)
             if case["client"] == "tlsfuzzer":
-                upstream_exchange(
+                observation, _, _ = upstream_exchange(
                     endpoints, case, trial, artifacts=artifacts, on_attempt=attempted
                 )
             else:
-                native_exchange(
+                observation, _, _ = native_exchange(
                     endpoints,
                     case,
                     trial,
@@ -196,8 +196,7 @@ class Run:
             meta["state"] = "terminal"
             endpoints.begin_cleanup()
             after = {role: snapshot(endpoints, role) for role in endpoints.containers}
-            for state in after.values():
-                check_effective(case["network"], state)
+            check_network_evidence(case["network"], before, after, observation)
         except KeyboardInterrupt:
             self.cancelled = True
             meta.update(

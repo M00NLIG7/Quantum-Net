@@ -122,7 +122,12 @@ capture uses a bounded Linux packet observer instead. Offline tcpdump can inspec
 its standard PCAP output without capabilities. Capture is supported only for
 native fragmented-profile cases expecting an established flow; other capture
 combinations are rejected before resource creation. Offloads, effective MTU/MSS,
-qdiscs and counters are recorded; fragmentation requires distinct TCP segments.
+qdiscs and counters are recorded and reconciled across each attempt. Interface
+and qdisc identities must remain consistent, with numeric nondecreasing counters.
+Total loss requires observed client-side netem drops and no transmitted netem
+packets; one-percent loss has no drop-rate or success threshold. Fragmentation
+requires distinct TCP segments and a successful, complete capture receipt with
+matching byte/packet counts and zero observer kernel drops.
 Go explicitly disables MPTCP so its MSS control applies to a single TCP flow.
 
 One fresh P-256 CA and leaf are kept in private memory storage for a run, so the

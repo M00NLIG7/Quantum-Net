@@ -5,7 +5,7 @@ import os
 import selectors
 import time
 
-from tls.capture import Capture, inspect_capture
+from tls.capture import Capture, capture_evidence
 from tls.contracts import decode, validate
 from tls.observations import EvidenceError, native_observation, parse_events
 from tls.resources import Process
@@ -200,24 +200,7 @@ def native_exchange(
         )
         if capture:
             data, stderr, status = completed[2]
-            if status != 0:
-                raise EvidenceError("capture_failed")
-            capture_records = [decode(line) for line in stderr.splitlines()]
-            if (
-                len(capture_records) != 2
-                or capture_records[-1].get("schema") != "quantum-net.tls-capture/v1"
-                or capture_records[-1].get("kind") != "terminal"
-                or capture_records[-1].get("bytes") != len(data)
-                or capture_records[-1].get("kernel_drops") != 0
-            ):
-                raise EvidenceError("missing_capture_terminal_evidence")
-            summary = inspect_capture(data)
-            if (
-                summary["group"] != observation["group_id"]
-                or summary["hrr"] != observation["hrr"]
-                or summary["client_hellos"] != (2 if observation["hrr"] else 1)
-            ):
-                raise EvidenceError("capture_negotiation_conflict")
+            summary = capture_evidence(data, stderr, status, observation)
             outputs["capture"] = {
                 "data": data,
                 "stderr": stderr,

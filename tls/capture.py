@@ -10,6 +10,14 @@ from tls.observations import EvidenceError, hello, hello_sequence
 from tls.resources import Process
 
 
+CAPTURE_READY = {
+    "schema": "quantum-net.tls-capture/v1",
+    "kind": "ready",
+    "interface": "eth0",
+    "byte_limit": 2 * 1024 * 1024,
+}
+
+
 class Capture:
     def __init__(self, endpoints, seconds):
         self.process = Process(
@@ -33,12 +41,7 @@ class Capture:
                     raise self.process.failure("capture_exited_before_readiness")
                 self.process.pump(deadline)
             ready = decode(bytes(self.process.stderr).splitlines()[0])
-            if ready != {
-                "schema": "quantum-net.tls-capture/v1",
-                "kind": "ready",
-                "interface": "eth0",
-                "byte_limit": 2 * 1024 * 1024,
-            }:
+            if ready != CAPTURE_READY:
                 raise self.process.failure("invalid_capture_readiness")
         except BaseException:
             self.process.stop()
@@ -227,3 +230,42 @@ def inspect_capture(data):
         "hrr": summary["hrr"],
         "client_hellos": summary["client_hellos"],
     }
+
+
+def capture_evidence(data, diagnostics, status, observation):
+    if type(status) is not int or status != 0:
+        raise EvidenceError("capture_failed")
+    records = [decode(line) for line in diagnostics.splitlines()]
+    if (
+        len(records) != 2
+        or records[0] != CAPTURE_READY
+        or not isinstance(records[1], dict)
+    ):
+        raise EvidenceError("invalid_capture_completion")
+    terminal = records[1]
+    counters = ("packets", "bytes", "kernel_packets", "kernel_drops")
+    if (
+        set(terminal) != {"schema", "kind", *counters}
+        or terminal["schema"] != CAPTURE_READY["schema"]
+        or terminal["kind"] != "terminal"
+        or any(
+            type(terminal[key]) is not int or not 0 <= terminal[key] <= 2**32 - 1
+            for key in counters
+        )
+    ):
+        raise EvidenceError("invalid_capture_terminal")
+    if (
+        terminal["bytes"] != len(data)
+        or terminal["kernel_drops"] != 0
+        or terminal["packets"] != sum(1 for _ in packets(data))
+        or terminal["kernel_packets"] < terminal["packets"]
+    ):
+        raise EvidenceError("capture_completion_conflict")
+    summary = inspect_capture(data)
+    if (
+        summary["group"] != observation["group_id"]
+        or summary["hrr"] != observation["hrr"]
+        or summary["client_hellos"] != (2 if observation["hrr"] else 1)
+    ):
+        raise EvidenceError("capture_negotiation_conflict")
+    return summary

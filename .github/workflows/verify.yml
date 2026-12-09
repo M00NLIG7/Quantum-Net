@@ -84,6 +84,7 @@ jobs:
           bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-summary.json")
           "$RUNNER_TEMP/tls-env/bin/python" tools/verify_tls_pilot.py --bundle "$bundle"
           QNET_TLS_BUNDLE="$bundle" "$RUNNER_TEMP/tls-env/bin/python" tests/journeys/test_tls_hrr_evidence.py -v
+          QNET_TLS_BUNDLE="$bundle" "$RUNNER_TEMP/tls-env/bin/python" tests/journeys/test_tls_network_evidence.py -v
       - name: Reconstruct offline and actively replay pinned inputs
         run: |
           bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-summary.json")
