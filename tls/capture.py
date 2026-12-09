@@ -6,7 +6,7 @@ import struct
 import time
 
 from tls.contracts import decode
-from tls.observations import EvidenceError, hello
+from tls.observations import EvidenceError, hello, hello_sequence
 from tls.resources import Process
 
 
@@ -209,15 +209,21 @@ def inspect_capture(data):
         if role == "client" and any(len(body) > 512 for _, body in pieces):
             raise EvidenceError("captured_mss_exceeded")
         result[role] = public_messages(content, pieces)
-    clients = [item for item in result["client"] if item["type"] == 1]
-    servers = [
-        item for item in result["server"] if item["type"] == 2 and not item["hrr"]
-    ]
-    if not clients or len(servers) != 1 or clients[0]["tcp_segments"] < 2:
+    clients, servers = result["client"], result["server"]
+    if any(item["type"] != 1 for item in clients) or any(
+        item["type"] != 2 for item in servers
+    ):
+        raise EvidenceError("capture_hello_direction_conflict")
+    if len(clients) != len(servers) or len(clients) not in (1, 2):
+        raise EvidenceError("unexpected_captured_hello_sequence")
+    # TCP streams retain directional order; endpoint events independently check cross-direction order.
+    sequence = [message for pair in zip(clients, servers) for message in pair]
+    summary = hello_sequence(sequence)
+    if clients[0]["tcp_segments"] < 2:
         raise EvidenceError("missing_split_client_hello_evidence")
     return {
         "first_client_hello_segments": clients[0]["tcp_segments"],
-        "group": servers[0]["group"],
-        "hrr": any(item["hrr"] for item in result["server"]),
-        "client_hellos": len(clients),
+        "group": summary["group"],
+        "hrr": summary["hrr"],
+        "client_hellos": summary["client_hellos"],
     }

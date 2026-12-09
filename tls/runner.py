@@ -14,7 +14,7 @@ from tls.execution import native_exchange
 from tls.identity import Identity
 from tls.network import configure, snapshot, check_effective
 from tls.provenance import inspect
-from tls.recompute import evaluate
+from tls.recompute import evaluate, replay_record
 from tls.reporting import render
 from tls.resources import cleanup_receipt
 from tls.upstream import upstream_exchange
@@ -259,24 +259,20 @@ class Run:
                     )
                 self.bundle.json("build.json", metadata, "controller")
                 if self.replay_of is not None:
-                    if (
-                        self.image["architecture"]
-                        != self.replay_of["image"]["architecture"]
-                    ):
-                        raise ContractError("replay_architecture_mismatch")
                     self.bundle.json(
                         "replay.json",
-                        {
-                            "original": self.replay_of,
-                            "image_identity_changed": self.image["id"]
-                            != self.replay_of["image"]["id"],
-                            "binary_identities_changed": [
-                                name
-                                for name in self.adapters
-                                if self.adapters[name]["binary_sha256"]
-                                != self.replay_of["adapters"][name]["binary_sha256"]
-                            ],
-                        },
+                        replay_record(
+                            self.replay_of,
+                            {
+                                "run_id": self.run_id,
+                                "source_commit": self.source,
+                                "manifest_sha256": sha256_file(
+                                    self.bundle.root / "manifest.json"
+                                ),
+                                "image": self.image,
+                                "adapters": self.adapters,
+                            },
+                        ),
                         "controller",
                     )
                 self.identity = Identity(

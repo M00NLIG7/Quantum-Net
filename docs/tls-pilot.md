@@ -98,7 +98,9 @@ and cancellation still exits 130.
 Active replay requires the original source version, dependency lock, image
 architecture and resolved configuration. It regenerates private trust material.
 A rebuild may have different image/binary identities; `replay.json` records those
-differences instead of claiming bit-identical reproduction. Fingerprints,
+differences instead of claiming bit-identical reproduction. Offline reconstruction
+checks that record's shape, origin and source/manifest/architecture relationships,
+and recomputes its image/binary change flags. Fingerprints,
 handshakes and timings are not expected to be identical. Kernel scheduling is
 not deterministic even with a saved netem seed. Do not pool profiles or compare
 cipher-mismatched timings as performance evidence.
@@ -117,7 +119,9 @@ capabilities. Only impairment endpoints receive NET_ADMIN; NET_RAW is used only
 for bounded capture on the owned endpoint interface. The pinned tcpdump's live
 privilege-drop path requires additional identity-changing capabilities, so live
 capture uses a bounded Linux packet observer instead. Offline tcpdump can inspect
-its standard PCAP output without capabilities. Offloads, effective MTU/MSS,
+its standard PCAP output without capabilities. Capture is supported only for
+native fragmented-profile cases expecting an established flow; other capture
+combinations are rejected before resource creation. Offloads, effective MTU/MSS,
 qdiscs and counters are recorded; fragmentation requires distinct TCP segments.
 Go explicitly disables MPTCP so its MSS control applies to a single TCP flow.
 

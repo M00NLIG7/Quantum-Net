@@ -127,6 +127,14 @@ def validate_scenario(value):
             raise ContractError(
                 "network controls do not match the named bounded profile"
             )
+        if network["capture"] and (
+            network["profile"] != "fragmented"
+            or case["client"] == "tlsfuzzer"
+            or case["expected"]["handshake"] != "established"
+        ):
+            raise ContractError(
+                "capture requires native fragmented-profile established-flow coverage"
+            )
         capabilities = set()
         if network["profile"] != "baseline":
             capabilities.add("NET_ADMIN")

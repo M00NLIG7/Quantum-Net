@@ -1,6 +1,7 @@
 """Bind runtime observations to a clean source version and the locked local image."""
 
 import re
+import signal
 import time
 
 from tls.contracts import ContractError, ROOT, decode, read_json, sha256_file
@@ -100,30 +101,39 @@ def inspect(image, run_id, docker_host, *, cleanup=None):
             invoke([*prefix, "container", "start", "--attach", identifier])
         )
     finally:
-        cleanup_deadline = time.monotonic() + 5
+        # Defer cancellation until discovery, removal and their receipt are complete.
+        previous_mask = signal.pthread_sigmask(
+            signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM}
+        )
         try:
-            if creation_pending:
-                resources = discover_owned_containers(
-                    run_id,
-                    name,
-                    cleanup_deadline - time.monotonic(),
-                    docker_host=docker_host,
+            cleanup_deadline = time.monotonic() + 5
+            try:
+                if creation_pending:
+                    resources = discover_owned_containers(
+                        run_id,
+                        name,
+                        cleanup_deadline - time.monotonic(),
+                        docker_host=docker_host,
+                    )
+                cleanup.update(
+                    cleanup_owned(
+                        run_id,
+                        resources,
+                        cleanup_deadline - time.monotonic(),
+                        docker_host=docker_host,
+                    )
                 )
-            cleanup.update(
-                cleanup_owned(
-                    run_id,
-                    resources,
-                    cleanup_deadline - time.monotonic(),
-                    docker_host=docker_host,
+                if creation_pending and not resources:
+                    cleanup["complete"] = False
+                cleanup["state"] = (
+                    "removed" if cleanup["complete"] else "cleanup_failed"
                 )
-            )
-            if creation_pending and not resources:
-                cleanup["complete"] = False
-            cleanup["state"] = "removed" if cleanup["complete"] else "cleanup_failed"
-        except (RuntimeError, OSError, ValueError):
-            cleanup.update(state="cleanup_failed", complete=False)
-        if not cleanup["complete"]:
-            raise ContractError("provenance_helper_cleanup_failed")
+            except (RuntimeError, OSError, ValueError):
+                cleanup.update(state="cleanup_failed", complete=False)
+            if not cleanup["complete"]:
+                raise ContractError("provenance_helper_cleanup_failed")
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous_mask)
     if (
         metadata["schema"] != "quantum-net.tls-build/v1"
         or metadata["flags"] != lock["build"]

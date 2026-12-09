@@ -37,6 +37,33 @@ META_FIELDS = {
 }
 
 
+def replay_record(original, current):
+    value = {
+        "original": original,
+        "image_identity_changed": original["image"]["id"] != current["image"]["id"],
+        "binary_identities_changed": sorted(
+            name
+            for name in current["adapters"]
+            if original["adapters"][name]["binary_sha256"]
+            != current["adapters"][name]["binary_sha256"]
+        ),
+    }
+    validate("replay_record", value)
+    if (
+        original["source_commit"] != current["source_commit"]
+        or original["manifest_sha256"] != current["manifest_sha256"]
+        or original["image"]["architecture"] != current["image"]["architecture"]
+        or original["run_id"] == current["run_id"]
+    ):
+        raise ContractError("replay identities disagree with the resolved run")
+    if any(item is None for item in original["image"].values()) or any(
+        adapter["binary_sha256"] is None or adapter["version"] is None
+        for adapter in original["adapters"].values()
+    ):
+        raise ContractError("replay original lacks required provenance")
+    return value
+
+
 def receipt(value):
     if (
         not isinstance(value, dict)
@@ -302,6 +329,12 @@ def _reconstruct(root):
                 )
             rows.append(row)
             resources.extend(receipts)
+    if "replay.json" in entries:
+        if entries["replay.json"]["origin"] != "controller":
+            raise ContractError("replay record has the wrong origin")
+        replay = validate("replay_record", read_json(safe_path(root, "replay.json")))
+        if replay != replay_record(replay["original"], stored):
+            raise ContractError("replay identity-change flags do not reconstruct")
     final_receipts = []
     for name in ("provenance-cleanup.json", "identity-cleanup.json"):
         if name not in entries or entries[name]["origin"] != "cleanup":

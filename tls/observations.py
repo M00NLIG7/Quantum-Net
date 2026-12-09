@@ -135,27 +135,67 @@ def parse_events(data, run_id, case_id, trial, role):
     return records
 
 
-def public_trace(records, connection=0):
-    messages = [
-        hello(bytes.fromhex(record["content"]["hex"]))
-        for record in records
-        if record["kind"] == "handshake_message"
-        and record["content"]["connection"] == connection
-    ]
-    clients = [message for message in messages if message["type"] == 1]
-    servers = [message for message in messages if message["type"] == 2]
-    finals = [message for message in servers if not message["hrr"]]
-    retries = [message for message in servers if message["hrr"]]
-    if len(finals) > 1 or len(retries) > 1 or len(clients) > 2:
+def hello_sequence(messages):
+    sequence = [(item["type"], item["hrr"]) for item in messages]
+    ordinary = [(1, False), (2, False)]
+    retry = [(1, False), (2, True), (1, False), (2, False)]
+    if sequence not in (ordinary, retry):
         raise EvidenceError("unexpected_hello_sequence")
+    first, final = messages[0], messages[-1]
+    group = final["group"]
+    if group is None or group not in first["groups"]:
+        raise EvidenceError("unoffered_final_group")
+    for message in messages:
+        for field in ("groups", "shares"):
+            if len(message[field]) != len(set(message[field])):
+                raise EvidenceError("duplicate_hello_group")
+    hrr = sequence == retry
+    if hrr:
+        requested = messages[1]["group"]
+        second = messages[2]
+        if (
+            requested != group
+            or requested in first["shares"]
+            or second["shares"] != [requested]
+            or second["groups"] != first["groups"]
+        ):
+            raise EvidenceError("hrr_share_selection_conflict")
+    elif group not in first["shares"]:
+        raise EvidenceError("final_group_has_no_initial_share")
     return {
-        "group": finals[0]["group"] if finals else None,
-        "hrr": bool(retries),
-        "client_hellos": len(clients),
-        "first_shares": clients[0]["shares"] if clients else [],
-        "first_groups": clients[0]["groups"] if clients else [],
+        "group": group,
+        "hrr": hrr,
+        "client_hellos": 2 if hrr else 1,
+        "first_shares": first["shares"],
+        "first_groups": first["groups"],
         "messages": len(messages),
     }
+
+
+def public_trace(records, connection=0):
+    messages = []
+    roles = set()
+    for record in records:
+        if (
+            record["kind"] != "handshake_message"
+            or record["content"]["connection"] != connection
+        ):
+            continue
+        message = hello(bytes.fromhex(record["content"]["hex"]))
+        role = record["role"]
+        roles.add(role)
+        sender = "client" if message["type"] == 1 else "server"
+        expected_direction = "sent" if role == sender else "received"
+        if (
+            role not in ("client", "server")
+            or record["content"]["direction"] != expected_direction
+            or record["content"]["type"] != message["type"]
+        ):
+            raise EvidenceError("hello_direction_or_type_conflict")
+        messages.append(message)
+    if len(roles) != 1:
+        raise EvidenceError("mixed_hello_observers")
+    return hello_sequence(messages)
 
 
 def single(records, kind, connection=0):

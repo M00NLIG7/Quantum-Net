@@ -2224,6 +2224,62 @@
         "mss"
       ],
       "additionalProperties": false
+    },
+    "replay_record": {
+      "type": "object",
+      "properties": {
+        "original": {
+          "type": "object",
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "source_commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "manifest_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "image": {
+              "$ref": "#/definitions/result/properties/image"
+            },
+            "adapters": {
+              "$ref": "#/definitions/result/properties/adapters"
+            }
+          },
+          "required": [
+            "run_id",
+            "source_commit",
+            "manifest_sha256",
+            "image",
+            "adapters"
+          ],
+          "additionalProperties": false
+        },
+        "image_identity_changed": {
+          "type": "boolean"
+        },
+        "binary_identities_changed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "go",
+              "openssl"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "original",
+        "image_identity_changed",
+        "binary_identities_changed"
+      ],
+      "additionalProperties": false
     }
   },
   "oneOf": [

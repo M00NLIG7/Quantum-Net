@@ -71,6 +71,8 @@ jobs:
             --build-arg "SOURCE_REV=$(git rev-parse HEAD)" \
             --build-arg "LOCK_SHA=$(sha256sum tls/dependencies.lock.json | cut -d' ' -f1)" \
             -t quantum-net-tls:local .
+      - name: Check cancellation during owned helper cleanup
+        run: QNET_TLS_IMAGE=quantum-net-tls:local "$RUNNER_TEMP/tls-env/bin/python" tests/journeys/test_tls_helper_cleanup.py -v
       - name: Run and qualify all reference TLS cases
         run: |
           set +e
@@ -81,6 +83,7 @@ jobs:
           test "$status" -eq 1
           bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-summary.json")
           "$RUNNER_TEMP/tls-env/bin/python" tools/verify_tls_pilot.py --bundle "$bundle"
+          QNET_TLS_BUNDLE="$bundle" "$RUNNER_TEMP/tls-env/bin/python" tests/journeys/test_tls_hrr_evidence.py -v
       - name: Reconstruct offline and actively replay pinned inputs
         run: |
           bundle=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-summary.json")
@@ -94,6 +97,7 @@ jobs:
           test "$replayed" -eq 1
           replay=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["bundle"])' "$RUNNER_TEMP/tls-replay-summary.json")
           "$RUNNER_TEMP/tls-env/bin/python" tools/verify_tls_pilot.py --bundle "$replay"
+          QNET_TLS_REPLAY_BUNDLE="$replay" "$RUNNER_TEMP/tls-env/bin/python" tests/journeys/test_tls_replay_evidence.py -v
       - name: Preserve public TLS evidence and cleanup receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
