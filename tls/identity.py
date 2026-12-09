@@ -8,7 +8,7 @@ import re
 import shutil
 
 from tls.contracts import ContractError, decode
-from tls.resources import OWNER_LABEL, Resource, cleanup_owned, command
+from tls.resources import OWNER_LABEL, cleanup_owned, command, discover_owned_containers
 
 
 class Identity:
@@ -181,32 +181,19 @@ class Identity:
         if not self.created:
             return
         try:
-            identifiers = (
-                command(
-                    [
-                        "docker",
-                        "--host",
-                        self.host,
-                        "container",
-                        "ls",
-                        "--all",
-                        "--no-trunc",
-                        "--filter",
-                        "label=" + OWNER_LABEL + "=" + self.run_id,
-                        "--filter",
-                        "name=" + self.container_name,
-                        "--format",
-                        "{{.ID}}",
-                    ]
-                )[0]
-                .decode()
-                .splitlines()
+            deadline = time.monotonic() + 5
+            resources = discover_owned_containers(
+                self.run_id,
+                self.container_name,
+                deadline - time.monotonic(),
+                docker_host=self.host,
             )
-            resources = [
-                Resource("container", identifier, self.run_id)
-                for identifier in identifiers
-            ]
-            self.cleanup = cleanup_owned(self.run_id, resources, docker_host=self.host)
+            self.cleanup = cleanup_owned(
+                self.run_id,
+                resources,
+                deadline - time.monotonic(),
+                docker_host=self.host,
+            )
             if not self.cleanup["complete"]:
                 raise ContractError("identity generator cleanup failed")
         finally:

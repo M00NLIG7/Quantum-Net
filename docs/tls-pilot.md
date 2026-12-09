@@ -89,7 +89,11 @@ Offline rendering verifies indexed hashes and reconstructs outcomes and counts
 from endpoint/probe, network and cleanup evidence. Missing, changed, linked or
 unindexed artifacts are errors. Reports contain one testcase per scheduled
 case/trial, not one per peer or per upstream sanity connection. Missing evidence
-is never fabricated success; null timings remain unmeasured.
+is never fabricated success; null timings remain unmeasured. Required final
+cleanup is attributed to the final scheduled slot, never an extra testcase.
+Its observations remain intact, but a passing/failing/skipped slot becomes an
+error when that cleanup fails. Existing errors and cancellation remain visible,
+and cancellation still exits 130.
 
 Active replay requires the original source version, dependency lock, image
 architecture and resolved configuration. It regenerates private trust material.

@@ -10,7 +10,7 @@ import signal
 import subprocess
 import time
 
-from tls.contracts import ContractError
+from tls.contracts import ContractError, validate
 
 OWNER_LABEL = "quantum-net.tls.run"
 IDENTIFIER = re.compile(r"^[0-9a-f]{64}$")
@@ -225,6 +225,63 @@ def inspect_identity(resource, timeout, *, docker_host=None):
     if not isinstance(value, list) or len(value) != 2:
         raise CommandError("invalid_resource_observation")
     return value[0], value[1]
+
+
+def discover_owned_containers(run_id, name, timeout=5, *, docker_host):
+    identifiers = (
+        command(
+            [
+                "docker",
+                "--host",
+                docker_host,
+                "container",
+                "ls",
+                "--all",
+                "--no-trunc",
+                "--filter",
+                "label=" + OWNER_LABEL + "=" + run_id,
+                "--filter",
+                "name=^/" + re.escape(name) + "(-|$)",
+                "--format",
+                "{{.ID}}",
+            ],
+            timeout,
+        )[0]
+        .decode()
+        .splitlines()
+    )
+    return [Resource("container", identifier, run_id) for identifier in identifiers]
+
+
+def cleanup_receipt(value, run_id, *, lifecycle=False):
+    fields = {"complete", "resources"} | ({"state"} if lifecycle else set())
+    if (
+        not isinstance(value, dict)
+        or set(value) != fields
+        or type(value["complete"]) is not bool
+        or not isinstance(value["resources"], list)
+    ):
+        raise ContractError("invalid cleanup receipt")
+    seen = set()
+    for resource in value["resources"]:
+        validate("resource", resource)
+        identity = (resource["kind"], resource["id"])
+        if resource["owner"] != run_id or identity in seen:
+            raise ContractError("cleanup ownership or identity conflicts")
+        if resource["removed"] != (resource["reason"] == "removed"):
+            raise ContractError("cleanup removal and reason conflict")
+        seen.add(identity)
+    if value["complete"] and any(not item["removed"] for item in value["resources"]):
+        raise ContractError("cleanup completeness conflicts with receipts")
+    if lifecycle:
+        state = value["state"]
+        if (
+            state not in ("not_created", "removed", "cleanup_failed")
+            or value["complete"] != (state != "cleanup_failed")
+            or (state == "not_created" and value["resources"])
+        ):
+            raise ContractError("cleanup lifecycle state conflicts")
+    return value
 
 
 def cleanup_owned(run_id, resources, timeout=5, *, docker_host=None):

@@ -16,8 +16,15 @@ from tls.contracts import (
 )
 from tls.network import check_effective
 from tls.observations import native_observation, parse_events, upstream_observation
+from tls.resources import cleanup_receipt
 from tls.upstream import probe_report
-from tls.verdicts import account, blank_observation, exit_code, judge
+from tls.verdicts import (
+    account,
+    blank_observation,
+    exit_code,
+    final_cleanup_outcomes,
+    judge,
+)
 
 META_FIELDS = {
     "schema",
@@ -69,22 +76,7 @@ def evaluate(root, case, trial, run_id, entries, fixture_sha256):
         return safe_path(root, relative)
 
     meta = receipt(read_json(data("execution.json", "controller")))
-    cleanup = read_json(data("cleanup.json", "cleanup"))
-    if (
-        not isinstance(cleanup, dict)
-        or set(cleanup) != {"complete", "resources"}
-        or type(cleanup["complete"]) is not bool
-        or not isinstance(cleanup["resources"], list)
-    ):
-        raise ContractError("invalid cleanup receipt")
-    for resource in cleanup["resources"]:
-        validate("resource", resource)
-        if resource["owner"] != run_id:
-            raise ContractError("cleanup receipt belongs to another run")
-    if cleanup["complete"] and any(
-        not item["removed"] for item in cleanup["resources"]
-    ):
-        raise ContractError("cleanup completeness conflicts with receipts")
+    cleanup = cleanup_receipt(read_json(data("cleanup.json", "cleanup")), run_id)
     observed = blank_observation("not_started" if not meta["attempted"] else "unknown")
     timing = {
         "setup_ms": meta["setup_ms"],
@@ -310,11 +302,24 @@ def _reconstruct(root):
                 )
             rows.append(row)
             resources.extend(receipts)
+    final_receipts = []
+    for name in ("provenance-cleanup.json", "identity-cleanup.json"):
+        if name not in entries or entries[name]["origin"] != "cleanup":
+            raise ContractError("final cleanup is not indexed with its origin")
+        final = cleanup_receipt(
+            read_json(safe_path(root, name)), stored["run_id"], lifecycle=True
+        )
+        final_receipts.append(final)
+        resources.extend(final["resources"])
+    final_complete = all(item["complete"] for item in final_receipts)
+    rows = final_cleanup_outcomes(rows, final_complete)
+    cleanup = {
+        "complete": final_complete and all(row["cleanup_complete"] for row in rows),
+        "resources": resources,
+    }
     counts = account(manifest, rows)
     code = exit_code(
-        rows,
-        cancelled=stored["cancelled"],
-        cleanup_complete=stored["cleanup"]["complete"],
+        rows, cancelled=stored["cancelled"], cleanup_complete=cleanup["complete"]
     )
     if stored["setup_error"] and code != 130:
         code = 2
@@ -322,38 +327,15 @@ def _reconstruct(root):
         rows != stored["cases"]
         or counts != stored["counts"]
         or code != stored["exit_code"]
+        or cleanup != stored["cleanup"]
     ):
         raise ContractError(
-            "stored verdicts, observations or totals do not reconstruct"
+            "stored verdicts, observations, totals or cleanup do not reconstruct"
         )
-    if (
-        not all(row["cleanup_complete"] for row in rows)
-        and stored["cleanup"]["complete"]
-    ):
-        raise ContractError("run cleanup hides a trial cleanup failure")
-    if (
-        "identity-cleanup.json" not in entries
-        or entries["identity-cleanup.json"]["origin"] != "cleanup"
-    ):
-        raise ContractError("identity cleanup is not indexed")
-    identity_cleanup = read_json(safe_path(root, "identity-cleanup.json"))
-    if (
-        not isinstance(identity_cleanup, dict)
-        or set(identity_cleanup) != {"state", "complete", "resources"}
-        or identity_cleanup["state"] not in ("not_created", "removed", "cleanup_failed")
-        or type(identity_cleanup["complete"]) is not bool
-    ):
-        raise ContractError("invalid identity cleanup record")
-    for resource in identity_cleanup["resources"]:
-        validate("resource", resource)
-        if resource["owner"] != stored["run_id"]:
-            raise ContractError("identity cleanup belongs to another run")
-    resources.extend(identity_cleanup["resources"])
-    if stored["cleanup"]["complete"] and (
-        not identity_cleanup["complete"]
-        or identity_cleanup["state"] == "cleanup_failed"
-    ):
-        raise ContractError("run cleanup hides private identity cleanup failure")
-    if stored["cleanup"]["resources"] != resources:
-        raise ContractError("run cleanup inventory differs from trials")
-    return {**stored, "cases": rows, "counts": counts, "exit_code": code}
+    return {
+        **stored,
+        "cases": rows,
+        "counts": counts,
+        "exit_code": code,
+        "cleanup": cleanup,
+    }

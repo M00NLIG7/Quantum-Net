@@ -8,6 +8,20 @@ GROUPS = {4588: "X25519MLKEM768", 29: "X25519", 23: "P-256"}
 VERDICTS = ("pass", "fail", "error", "unsupported", "cancelled")
 
 
+def final_cleanup_outcomes(rows, complete):
+    if complete:
+        return rows
+    if not rows:
+        raise ContractError("final cleanup failure has no scheduled slot")
+    # Finalization belongs to the final scheduled slot, not an extra JUnit testcase.
+    last = dict(rows[-1])
+    last["cleanup_complete"] = False
+    if last["verdict"] not in ("error", "cancelled"):
+        last.update(verdict="error", reason="run_cleanup_failed")
+    last["detail"] += "; required final run cleanup failed"
+    return [*rows[:-1], last]
+
+
 def blank_observation(handshake="unknown"):
     return {
         "handshake": handshake,

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-from tls.bundle import encoded
+from tls.bundle import MAX_BYTES, encoded, public_bytes
 from tls.contracts import ContractError, safe_path
 from tls.recompute import reconstruct
 from tls.verdicts import GROUPS, junit_counts
@@ -231,13 +231,22 @@ def render(root, formats):
         "json": ("report.json", lambda: encoded(result)),
         "junit": ("junit.xml", lambda: junit(result)),
     }
-    for format in formats:
-        name, produce = outputs[format]
+    generated = {outputs[format][0]: outputs[format][1]() for format in formats}
+    for name, data in generated.items():
+        public_bytes(name, data)
+    retained_size = sum(
+        path.stat().st_size
+        for path in Path(root).rglob("*")
+        if path.is_file() and path.relative_to(root).as_posix() not in generated
+    )
+    if retained_size + sum(map(len, generated.values())) > MAX_BYTES:
+        raise ContractError("rendered bundle exceeds byte bound")
+    for name, data in generated.items():
         destination = safe_path(root, name)
         temporary = safe_path(root, name + ".tmp")
         try:
             with temporary.open("xb") as output:
-                output.write(produce())
+                output.write(data)
             temporary.replace(destination)
         finally:
             if temporary.exists():

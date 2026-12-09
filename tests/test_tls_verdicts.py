@@ -10,7 +10,14 @@ from pathlib import Path
 import unittest
 
 from tls.contracts import ContractError, load_scenario, validate_scenario
-from tls.verdicts import account, blank_observation, exit_code, judge, junit_counts
+from tls.verdicts import (
+    account,
+    blank_observation,
+    exit_code,
+    final_cleanup_outcomes,
+    judge,
+    junit_counts,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -436,6 +443,48 @@ class TLSVerdictTests(unittest.TestCase):
             junit_counts(account(scenario, [record])),
             {"tests": 1, "failures": 0, "errors": 0, "skipped": 1},
         )
+
+    def test_final_cleanup_failure_uses_the_last_slot_without_hiding_observations(self):
+        scenario = copy.deepcopy(self.scenario)
+        case = copy.deepcopy(self.cases["openssl-to-openssl-network-loss-1"])
+        case["trials"] = 2
+        scenario["cases"] = [case]
+        for verdict in ("pass", "fail", "error", "unsupported", "cancelled"):
+            with self.subTest(verdict=verdict):
+                rows = [
+                    {
+                        "case_id": case["id"],
+                        "trial": trial,
+                        "state": "terminal",
+                        "attempted": True,
+                        "required": False,
+                        "verdict": "pass" if trial == 1 else verdict,
+                        "reason": "case_reason",
+                        "detail": "case observation",
+                        "cleanup_complete": True,
+                        "observed": blank_observation(),
+                    }
+                    for trial in (1, 2)
+                ]
+                actual = final_cleanup_outcomes(rows, False)
+                self.assertEqual(len(actual), 2)
+                self.assertEqual(actual[0], rows[0])
+                self.assertEqual(actual[-1]["observed"], rows[-1]["observed"])
+                self.assertEqual(rows[-1]["verdict"], verdict)
+                self.assertEqual(
+                    actual[-1]["verdict"],
+                    "cancelled" if verdict == "cancelled" else "error",
+                )
+                self.assertEqual(
+                    junit_counts(account(scenario, actual)),
+                    {"tests": 2, "failures": 0, "errors": 1, "skipped": 0},
+                )
+                self.assertEqual(
+                    exit_code(
+                        actual, cancelled=verdict == "cancelled", cleanup_complete=False
+                    ),
+                    130 if verdict == "cancelled" else 2,
+                )
 
     def test_exit_precedence_and_nonblocking_loss_diagnostics(self):
         failed = {

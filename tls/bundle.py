@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from tls.contracts import ContractError, read_json, safe_path, sha256_file, validate
+from tls.contracts import ContractError, read_json, safe_path, validate
 
 PATH = re.compile(r"^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
 REPORTS = {"report.html", "report.json", "junit.xml"}
@@ -98,6 +98,19 @@ class Bundle:
             output.write(encoded(index))
 
 
+def public_file(root, relative):
+    path = safe_path(root, relative)
+    if (
+        not path.is_file()
+        or path.stat().st_nlink != 1
+        or path.stat().st_size > 64 * 1024 * 1024
+    ):
+        raise ContractError("artifact is not a bounded regular file")
+    data = path.read_bytes()
+    public_bytes(relative, data)
+    return data
+
+
 def verified_index(root):
     root = Path(root)
     index = validate("evidence_index", read_json(safe_path(root, "evidence.json")))
@@ -107,18 +120,12 @@ def verified_index(root):
         relative = entry["path"]
         if relative in entries or relative == "evidence.json" or relative in REPORTS:
             raise ContractError("duplicate or reserved indexed artifact")
-        path = safe_path(root, relative)
-        if (
-            not path.is_file()
-            or path.stat().st_nlink != 1
-            or path.stat().st_size != entry["bytes"]
-            or entry["bytes"] > 64 * 1024 * 1024
-        ):
+        data = public_file(root, relative)
+        if len(data) != entry["bytes"]:
             raise ContractError("indexed artifact absent or wrong size")
-        size += entry["bytes"]
-        if size > MAX_BYTES or sha256_file(path) != entry["sha256"]:
+        size += len(data)
+        if size > MAX_BYTES or hashlib.sha256(data).hexdigest() != entry["sha256"]:
             raise ContractError("bundle size or artifact digest mismatch")
-        public_bytes(relative, path.read_bytes())
         entries[relative] = entry
     for path in root.rglob("*"):
         if path.is_symlink():
@@ -126,6 +133,10 @@ def verified_index(root):
         relative = path.relative_to(root).as_posix()
         if not path.is_dir() and not path.is_file():
             raise ContractError("bundle contains a special file")
+        if path.is_file() and relative in REPORTS:
+            size += len(public_file(root, relative))
+            if size > MAX_BYTES:
+                raise ContractError("bundle exceeds byte bound")
         if (
             path.is_file()
             and relative not in entries

@@ -11,7 +11,9 @@ from tls.resources import OWNER_LABEL, Resource, cleanup_owned, command
 
 
 class Endpoints:
-    def __init__(self, image, run_id, network, *, identity=None, trust="run_ca"):
+    def __init__(
+        self, image, run_id, network, *, docker_host, identity=None, trust="run_ca"
+    ):
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
             raise ContractError("runtime requires a local immutable image ID")
         if not re.fullmatch(r"[0-9a-f]{32}", run_id):
@@ -32,7 +34,9 @@ class Endpoints:
         self.network_id = None
         self.deadline = None
         self.cleanup = None
-        self.host = None
+        if not isinstance(docker_host, str) or not docker_host.startswith("unix://"):
+            raise ContractError("remote Docker endpoints are outside the pilot")
+        self.host = docker_host
         self.creation_started = False
         self.cleanup_deadline = None
         self.creation_pending = False
@@ -51,13 +55,6 @@ class Endpoints:
             raise ContractError(
                 "select the local Docker context before starting; do not override it through the environment"
             )
-        host = os.environ.get("DOCKER_HOST")
-        if host is None:
-            contexts = decode(self.call(["context", "inspect"]))
-            host = contexts[0]["Endpoints"]["docker"]["Host"]
-        if not host.startswith("unix://"):
-            raise ContractError("remote Docker endpoints are outside the pilot")
-        self.host = host
         metadata = decode(
             self.call(
                 ["image", "inspect", "--format", "{{json .Config.Volumes}}", self.image]

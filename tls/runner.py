@@ -16,8 +16,9 @@ from tls.network import configure, snapshot, check_effective
 from tls.provenance import inspect
 from tls.recompute import evaluate
 from tls.reporting import render
+from tls.resources import cleanup_receipt
 from tls.upstream import upstream_exchange
-from tls.verdicts import account, exit_code
+from tls.verdicts import account, exit_code, final_cleanup_outcomes
 
 
 def reason(error):
@@ -74,6 +75,11 @@ class Run:
                 )
             )
             for name in ("openssl", "go")
+        }
+        self.provenance_cleanup = {
+            "state": "not_created",
+            "complete": True,
+            "resources": [],
         }
         self.identity_cleanup = {
             "state": "not_created",
@@ -153,6 +159,7 @@ class Run:
             self.image["id"],
             self.run_id,
             case["network"],
+            docker_host=self.host,
             identity=self.identity,
             trust=case["trust"],
         )
@@ -233,7 +240,10 @@ class Run:
                 if self.cancelled:
                     raise KeyboardInterrupt
                 self.source, self.image, self.adapters, metadata = inspect(
-                    self.image_reference, self.run_id, self.host
+                    self.image_reference,
+                    self.run_id,
+                    self.host,
+                    cleanup=self.provenance_cleanup,
                 )
                 if (
                     self.expected_source is not None
@@ -326,6 +336,11 @@ class Run:
                                 "resources", []
                             ),
                         }
+                cleanup_receipt(self.provenance_cleanup, self.run_id, lifecycle=True)
+                self.bundle.json(
+                    "provenance-cleanup.json", self.provenance_cleanup, "cleanup"
+                )
+                cleanup_receipt(self.identity_cleanup, self.run_id, lifecycle=True)
                 self.bundle.json(
                     "identity-cleanup.json", self.identity_cleanup, "cleanup"
                 )
@@ -353,10 +368,14 @@ class Run:
                 )
                 rows.append(row)
                 resources.extend(receipts)
+        final_complete = (
+            self.provenance_cleanup["complete"] and self.identity_cleanup["complete"]
+        )
+        rows = final_cleanup_outcomes(rows, final_complete)
+        resources.extend(self.provenance_cleanup["resources"])
         resources.extend(self.identity_cleanup["resources"])
         cleanup = {
-            "complete": self.identity_cleanup["complete"]
-            and all(row["cleanup_complete"] for row in rows),
+            "complete": final_complete and all(row["cleanup_complete"] for row in rows),
             "resources": resources,
         }
         code = exit_code(

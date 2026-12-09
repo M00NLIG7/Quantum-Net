@@ -4,7 +4,13 @@ import re
 import time
 
 from tls.contracts import ContractError, ROOT, decode, read_json, sha256_file
-from tls.resources import command
+from tls.resources import (
+    OWNER_LABEL,
+    Resource,
+    cleanup_owned,
+    command,
+    discover_owned_containers,
+)
 
 QUERY = """import hashlib,json,pathlib,subprocess
 root=pathlib.Path('/opt/pilot')
@@ -16,7 +22,9 @@ print(json.dumps(value))
 """
 
 
-def inspect(image, run_id, docker_host):
+def inspect(image, run_id, docker_host, *, cleanup=None):
+    if cleanup is None:
+        cleanup = {"state": "not_created", "complete": True, "resources": []}
     deadline = time.monotonic() + 5
 
     def invoke(arguments):
@@ -31,8 +39,8 @@ def inspect(image, run_id, docker_host):
     ):
         raise ContractError("source_tree_not_clean")
     prefix = ["docker", "--host", docker_host]
-    template = '[{{json .Id}},{{json .Architecture}},{{json .Os}},{{json (index .Config.Labels "quantum-net.tls.source")}},{{json (index .Config.Labels "quantum-net.tls.lock")}}]'
-    identity, architecture, system, label_source, label_lock = decode(
+    template = '[{{json .Id}},{{json .Architecture}},{{json .Os}},{{json (index .Config.Labels "quantum-net.tls.source")}},{{json (index .Config.Labels "quantum-net.tls.lock")}},{{json .Config.Volumes}}]'
+    identity, architecture, system, label_source, label_lock, volumes = decode(
         invoke([*prefix, "image", "inspect", "--format", template, image])
     )
     lock_path = ROOT / "tls/dependencies.lock.json"
@@ -41,41 +49,81 @@ def inspect(image, run_id, docker_host):
         label_source != source
         or label_lock != sha256_file(lock_path)
         or system != "linux"
+        or volumes
         or architecture not in ("arm64", "amd64")
     ):
         raise ContractError("image does not match committed source and dependency lock")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", identity):
         raise ContractError("image identity is not immutable")
-    metadata = decode(
-        invoke(
-            [
-                *prefix,
-                "run",
-                "--rm",
-                "--pull",
-                "never",
-                "--network",
-                "none",
-                "--read-only",
-                "--cap-drop",
-                "ALL",
-                "--security-opt",
-                "no-new-privileges",
-                "--pids-limit",
-                "32",
-                "--memory",
-                "128m",
-                "--cpus",
-                "1",
-                "--label",
-                "quantum-net.tls.run=" + run_id,
-                identity,
-                "python3",
-                "-c",
-                QUERY,
-            ]
+    name = "qntls-provenance-" + run_id
+    resources = []
+    creation_pending = True
+    cleanup.update(state="cleanup_failed", complete=False, resources=[])
+    try:
+        identifier = (
+            invoke(
+                [
+                    *prefix,
+                    "container",
+                    "create",
+                    "--pull",
+                    "never",
+                    "--network",
+                    "none",
+                    "--read-only",
+                    "--cap-drop",
+                    "ALL",
+                    "--security-opt",
+                    "no-new-privileges",
+                    "--pids-limit",
+                    "32",
+                    "--memory",
+                    "128m",
+                    "--cpus",
+                    "1",
+                    "--label",
+                    OWNER_LABEL + "=" + run_id,
+                    "--name",
+                    name,
+                    identity,
+                    "python3",
+                    "-c",
+                    QUERY,
+                ]
+            )
+            .decode()
+            .strip()
         )
-    )
+        resources.append(Resource("container", identifier, run_id))
+        creation_pending = False
+        metadata = decode(
+            invoke([*prefix, "container", "start", "--attach", identifier])
+        )
+    finally:
+        cleanup_deadline = time.monotonic() + 5
+        try:
+            if creation_pending:
+                resources = discover_owned_containers(
+                    run_id,
+                    name,
+                    cleanup_deadline - time.monotonic(),
+                    docker_host=docker_host,
+                )
+            cleanup.update(
+                cleanup_owned(
+                    run_id,
+                    resources,
+                    cleanup_deadline - time.monotonic(),
+                    docker_host=docker_host,
+                )
+            )
+            if creation_pending and not resources:
+                cleanup["complete"] = False
+            cleanup["state"] = "removed" if cleanup["complete"] else "cleanup_failed"
+        except (RuntimeError, OSError, ValueError):
+            cleanup.update(state="cleanup_failed", complete=False)
+        if not cleanup["complete"]:
+            raise ContractError("provenance_helper_cleanup_failed")
     if (
         metadata["schema"] != "quantum-net.tls-build/v1"
         or metadata["flags"] != lock["build"]

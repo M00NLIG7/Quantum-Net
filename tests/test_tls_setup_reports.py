@@ -3,6 +3,7 @@
 import hashlib
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -11,7 +12,8 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from tls.bundle import encoded
-from tls.contracts import ROOT, read_json
+from tls.contracts import ContractError, ROOT, read_json
+from tls.recompute import reconstruct
 from tls.runner import Run
 
 
@@ -58,6 +60,16 @@ def failed_setup(directory):
     return run.execute()
 
 
+def replace_indexed_json(bundle, path, value):
+    # Preserve outer integrity so the check exercises semantic evidence validation.
+    data = encoded(value)
+    (bundle / path).write_bytes(data)
+    index = read_json(bundle / "evidence.json")
+    entry = next(item for item in index["entries"] if item["path"] == path)
+    entry.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    (bundle / "evidence.json").write_bytes(encoded(index))
+
+
 class TLSSetupReportsTests(unittest.TestCase):
     def test_real_setup_failure_preserves_all_scheduled_slots_and_views(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -84,16 +96,59 @@ class TLSSetupReportsTests(unittest.TestCase):
             self.assertEqual(len(suite.findall("testcase/error")), planned)
             self.assertEqual(len(suite.findall("testcase")), planned)
 
+    def test_existing_derived_reports_must_remain_bounded_public_regular_files(self):
+        for defect in ("private_key", "traffic_secret", "hardlink", "oversize"):
+            with (
+                self.subTest(defect=defect),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                _, bundle = failed_setup(Path(directory))
+                report = bundle / "report.html"
+                if defect == "private_key":
+                    report.write_bytes(b"-----BEGIN PRIVATE KEY-----\n")
+                elif defect == "traffic_secret":
+                    report.write_bytes(b"CLIENT_TRAFFIC_SECRET_0 00 00\n")
+                elif defect == "hardlink":
+                    outside = Path(directory) / "public.txt"
+                    outside.write_bytes((ROOT / "fixtures/payload.txt").read_bytes())
+                    report.unlink()
+                    os.link(outside, report)
+                else:
+                    with report.open("wb") as output:
+                        output.truncate(64 * 1024 * 1024 + 1)
+                with self.assertRaises(ContractError):
+                    reconstruct(bundle)
+
+    def test_identity_cleanup_cannot_hide_failed_removal_or_nonlist_resources(self):
+        for defect in ("nonlist_resources", "failed_removal"):
+            with (
+                self.subTest(defect=defect),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                result, bundle = failed_setup(Path(directory))
+                identity = read_json(bundle / "identity-cleanup.json")
+                if defect == "nonlist_resources":
+                    identity["resources"] = {}
+                else:
+                    resource = {
+                        "kind": "container",
+                        "id": "0" * 64,
+                        "owner": result["run_id"],
+                        "removed": False,
+                        "reason": "cleanup_failed",
+                    }
+                    identity.update(state="removed", resources=[resource])
+                    result["cleanup"]["resources"] = [resource]
+                    replace_indexed_json(bundle, "result.json", result)
+                replace_indexed_json(bundle, "identity-cleanup.json", identity)
+                with self.assertRaises(ContractError):
+                    reconstruct(bundle)
+
     def test_malformed_indexed_cleanup_is_an_evidence_error_not_a_traceback(self):
         with tempfile.TemporaryDirectory() as directory:
             result, bundle = failed_setup(Path(directory))
             path = f"cases/{result['cases'][0]['case_id']}/1/cleanup.json"
-            data = encoded([{}])
-            (bundle / path).write_bytes(data)
-            index = read_json(bundle / "evidence.json")
-            entry = next(item for item in index["entries"] if item["path"] == path)
-            entry.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
-            (bundle / "evidence.json").write_bytes(encoded(index))
+            replace_indexed_json(bundle, path, [{}])
             process = subprocess.run(
                 [
                     sys.executable,
